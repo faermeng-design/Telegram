@@ -2124,7 +2124,7 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
     ) {
         val activity = fragment.parentActivity ?: return
         val account = fragment.currentAccount
-        val filePath = params.filePath
+       val filePath = params.filePath ?: return
         PluginsController.runOnPluginsQueue {
             val validationResult = validatePluginFromFile(filePath)
             val fileName = File(filePath).name
