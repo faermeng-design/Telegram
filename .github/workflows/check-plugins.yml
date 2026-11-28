@@ -8,6 +8,8 @@ on:
       - 'TMessagesProj_App/build.gradle'
       - 'build.gradle'
       - 'TMessagesProj/src/main/java/com/exteragram/**'
+      - 'TMessagesProj/src/main/java/org/telegram/messenger/**'
+      - 'TMessagesProj/src/main/java/org/telegram/ui/Components/**'
       - 'TMessagesProj/src/main/java/de/**'
   workflow_dispatch:
 
