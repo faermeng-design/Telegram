@@ -62,6 +62,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
 
     public Object object;
     public Object object2;
+    public com.exteragram.messenger.plugins.models.CustomSetting settingItem;
 
     public boolean withUsername = true;
 
