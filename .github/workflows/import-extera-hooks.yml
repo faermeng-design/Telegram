@@ -1,0 +1,66 @@
+name: Import exteraGram hooks
+on:
+  push:
+    branches: [Plugins-1]
+    paths:
+      - '.github/workflows/import-extera-hooks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: exteraSquad/exteraGram
+          path: extera
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Tools/maven/
+            /TMessagesProj/jni/exports.map
+            /TMessagesProj/jni/jni.c
+            /TMessagesProj/jni/extera/
+
+      - name: Copy maven repository
+        run: |
+          set -e
+          mkdir -p Tools/maven
+          cp -r extera/Tools/maven/. Tools/maven/
+
+      - name: Inspect hooks
+        run: |
+          mkdir -p /tmp/aar
+          cd /tmp/aar
+          unzip -o -q "$GITHUB_WORKSPACE/Tools/maven/com/exteragram/hook/hook-core/1.0.0/hook-core-1.0.0.aar"
+          {
+            echo '## Maven files'
+            echo '~~~'
+            (cd "$GITHUB_WORKSPACE/Tools/maven" && find . -type f ! -name '*.md5' ! -name '*.sha*' | sort)
+            echo '~~~'
+            echo '## hook-core aar files'
+            echo '~~~'
+            find . -type f | sort | head -100
+            echo '~~~'
+            echo '## classes in hook-core'
+            echo '~~~'
+            unzip -Z1 classes.jar | grep '\.class$' | head -80
+            echo '~~~'
+            echo '## extera jni'
+            echo '~~~'
+            ls -la "$GITHUB_WORKSPACE/extera/TMessagesProj/jni/extera"
+            grep -n -i "extera" "$GITHUB_WORKSPACE/extera/TMessagesProj/jni/exports.map" "$GITHUB_WORKSPACE/extera/TMessagesProj/jni/jni.c" | head -60
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Tools/maven
+          git commit -m "Import exteraGram maven hooks" || echo "nothing to commit"
+          git push
