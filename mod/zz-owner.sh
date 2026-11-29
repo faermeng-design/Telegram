@@ -299,10 +299,13 @@ public class BadgeManager {
             } else {
                 sp = new SpannableStringBuilder(cs);
             }
-            int size = fm != null ? Math.abs(fm.descent - fm.ascent) : AndroidUtilities.dp(18);
-            if (size <= 0) {
-                size = AndroidUtilities.dp(18);
+            int lineHeight = fm != null ? Math.abs(fm.descent - fm.ascent) : AndroidUtilities.dp(18);
+            if (lineHeight <= 0) {
+                lineHeight = AndroidUtilities.dp(18);
             }
+            // smaller than the full line, and aligned to the baseline (not the descent),
+            // so the badge never touches the row of text above or below it
+            int size = Math.round(lineHeight * 0.74f);
             int n = sp.length();
             for (int i = 0; i < n; i++) {
                 if (sp.charAt(i) != MARK) {
@@ -327,7 +330,7 @@ public class BadgeManager {
                     for (int j = 0; j < old.length; j++) {
                         sp.removeSpan(old[j]);
                     }
-                    sp.setSpan(new ImageSpan(d, DynamicDrawableSpan.ALIGN_BOTTOM), start, i + 1,
+                    sp.setSpan(new ImageSpan(d, DynamicDrawableSpan.ALIGN_BASELINE), start, i + 1,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     break;
                 }
