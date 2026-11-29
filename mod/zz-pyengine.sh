@@ -73,3 +73,22 @@ PY
 else
     echo "zz-pyengine: plugin уже применён, пропускаю"
 fi
+
+# 3. Chaquopy требует minSdk 24+ (Android 7.0). По решению Даниила поднимаем порог
+#    с 23 до 24 — теряем поддержку Android 5.x (очень старые устройства), взамен
+#    получаем рабочий python-движок плагинов.
+LIBMOD="TMessagesProj/build.gradle"
+for f in "$APP" "$LIBMOD"; do
+    if grep -q "minSdkVersion 23" "$f"; then
+        python3 - "$f" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = s.replace("minSdkVersion 23", "minSdkVersion 24", 1)
+open(p, "w", encoding="utf-8").write(s)
+print(f"zz-pyengine: minSdkVersion поднят до 24 в {p}")
+PY
+    else
+        echo "zz-pyengine: minSdkVersion 23 не найден в $f (уже поднят или другой формат), пропускаю"
+    fi
+done
