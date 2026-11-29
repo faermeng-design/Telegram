@@ -441,15 +441,44 @@ final class TgyUi {
     // ------------------------------------------------------------ colors
 
     static int pageBg() {
-        return glass ? 0xFF0A0710 : 0xFF000000;
+        return glass ? 0xFFF4F1FA : 0xFF000000;
     }
 
     static int sheetBg() {
-        return glass ? 0xE60A0710 : 0xFF121212;
+        return glass ? 0xF2F4F1FA : 0xFF121212;
     }
 
     static int muted() {
-        return glass ? 0xFFB3A9D3 : 0xFF9A9A9A;
+        return glass ? 0xFF6E6889 : 0xFF9A9A9A;
+    }
+
+    /** main text color: white on dark, near-black on the light glass background */
+    static int fg() {
+        return glass ? 0xFF1C1C1E : WHITE;
+    }
+
+    /** accent that stays visible on the current background (white accent -> dark ink on glass) */
+    static int ink() {
+        return glass && lightAccent() ? 0xFF1C1C1E : accent;
+    }
+
+    static int onInk() {
+        return glass && lightAccent() ? WHITE : onAccent();
+    }
+
+    static <T extends TextView> T fixed(T t) {
+        t.setTag(null);
+        return t;
+    }
+
+    static GradientDrawable ring(int fill, float radiusDp, int stroke, float widthDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) {
+            g.setStroke(Math.max(1, dp(widthDp)), stroke);
+        }
+        return g;
     }
 
     static boolean lightAccent() {
@@ -462,6 +491,9 @@ final class TgyUi {
     }
 
     static int accentSoft() {
+        if (glass) {
+            return lightAccent() ? 0xFF4B4666 : mix(accent, 0xFF000000, 0.28f);
+        }
         return mix(accent, WHITE, 0.55f);
     }
 
@@ -510,6 +542,11 @@ final class TgyUi {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
+        if (color == WHITE) {
+            t.setTag("fg");
+        } else if (color == muted()) {
+            t.setTag("muted");
+        }
         if (bold) {
             t.setTypeface(Typeface.DEFAULT_BOLD);
         }
@@ -527,7 +564,7 @@ final class TgyUi {
     }
 
     static RippleDrawable rowRipple() {
-        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, new ColorDrawable(0xFFFFFFFF));
+        return new RippleDrawable(ColorStateList.valueOf(glass ? 0x22000000 : 0x33FFFFFF), null, new ColorDrawable(0xFFFFFFFF));
     }
 
     static void tick(View v) {
@@ -585,6 +622,16 @@ final class TgyUi {
 
     static void invalidateTree(View v) {
         v.invalidate();
+        if (v instanceof TextView && v.getTag() != null) {
+            Object tg = v.getTag();
+            if ("fg".equals(tg)) {
+                ((TextView) v).setTextColor(fg());
+            } else if ("muted".equals(tg)) {
+                ((TextView) v).setTextColor(muted());
+            } else if ("soft".equals(tg)) {
+                ((TextView) v).setTextColor(accentSoft());
+            }
+        }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
@@ -712,12 +759,21 @@ final class TgyUi {
             }
         }
 
+        private int builtFor;
+
+        private void buildOrbs(int w, int h) {
+            builtFor = accent;
+            int base = lightAccent() ? 0xFFC9BDF5 : accent;
+            int c = base & 0x00FFFFFF;
+            float r = Math.max(w, h) * 0.62f;
+            orb1 = new RadialGradient(w * 0.15f, h * 0.18f, r, new int[]{0x88000000 | c, c}, null, Shader.TileMode.CLAMP);
+            orb2 = new RadialGradient(w * 0.95f, h * 0.48f, r * 0.9f, new int[]{0x66000000 | c, c}, null, Shader.TileMode.CLAMP);
+            orb3 = new RadialGradient(w * 0.3f, h * 0.95f, r, new int[]{0x70000000 | c, c}, null, Shader.TileMode.CLAMP);
+        }
+
         @Override
         protected void onSizeChanged(int w, int h, int ow, int oh) {
-            float r = Math.max(w, h) * 0.62f;
-            orb1 = new RadialGradient(w * 0.15f, h * 0.18f, r, new int[]{0xBB7C3AED, 0x00000000}, null, Shader.TileMode.CLAMP);
-            orb2 = new RadialGradient(w * 0.95f, h * 0.48f, r * 0.9f, new int[]{0x999333EA, 0x00000000}, null, Shader.TileMode.CLAMP);
-            orb3 = new RadialGradient(w * 0.3f, h * 0.95f, r, new int[]{0x906D28D9, 0x00000000}, null, Shader.TileMode.CLAMP);
+            buildOrbs(w, h);
         }
 
         @Override
@@ -742,8 +798,11 @@ final class TgyUi {
             paint.setShader(null);
             paint.setColor(pageBg());
             canvas.drawRect(0, 0, w, h, paint);
-            if (!glass || orb1 == null) {
+            if (!glass) {
                 return;
+            }
+            if (orb1 == null || builtFor != accent) {
+                buildOrbs(w, h);
             }
             double a = phase * 2 * Math.PI;
             float dx = (float) Math.sin(a) * dp(28);
@@ -805,10 +864,10 @@ final class TgyUi {
             int h = getHeight();
             rect.set(0, 0, w, h);
             if (glass) {
-                fill.setShader(bodyShader);
+                fill.setShader(null);
+                fill.setColor(0xE6FFFFFF);
                 canvas.drawRoundRect(rect, radius, radius, fill);
-                sheen.setShader(sheenShader);
-                canvas.drawRoundRect(rect, radius, radius, sheen);
+                rim.setColor(0x336E6889);
                 float half = rim.getStrokeWidth() / 2f;
                 rect.set(half, half, w - half, h - half);
                 canvas.drawRoundRect(rect, radius - half, radius - half, rim);
@@ -820,7 +879,7 @@ final class TgyUi {
             if (dots) {
                 float step = dp(9);
                 float x0 = w * 0.45f;
-                dot.setColor(accent);
+                dot.setColor(ink());
                 for (float x = x0; x < w; x += step) {
                     int a = (int) (150 * (x - x0) / (w - x0));
                     dot.setAlpha(Math.max(0, Math.min(255, a)));
@@ -882,17 +941,17 @@ final class TgyUi {
             float m = dp(3);
             float th = h - 2 * m;
             if (glass && progress > 0.01f) {
-                paint.setColor(mix(0x00000000, (accent & 0x00FFFFFF) | 0x55000000, progress));
+                paint.setColor(mix(0x00000000, (ink() & 0x00FFFFFF) | 0x33000000, progress));
                 rect.set(0, 0, w, h);
                 canvas.drawRoundRect(rect, h / 2f, h / 2f, paint);
             }
-            paint.setColor(mix(glass ? 0x3DFFFFFF : 0xFF3A3A3C, accent, progress));
+            paint.setColor(mix(glass ? 0x446E6889 : 0xFF3A3A3C, ink(), progress));
             rect.set(m, m, w - m, h - m);
             canvas.drawRoundRect(rect, th / 2f, th / 2f, paint);
             float pad = dp(3);
             float r = th / 2f - pad;
             float cx = m + pad + r + (w - 2 * m - 2 * pad - 2 * r) * progress;
-            paint.setColor(mix(0xFFE5E5EA, onAccent(), progress));
+            paint.setColor(mix(glass ? WHITE : 0xFFE5E5EA, onInk(), progress));
             canvas.drawCircle(cx, h / 2f, r, paint);
         }
     }
@@ -926,15 +985,15 @@ final class TgyUi {
             float r = c - dp(2);
             if (checked) {
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(accent);
+                paint.setColor(ink());
                 canvas.drawCircle(c, c, r, paint);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(onAccent());
+                paint.setColor(onInk());
                 canvas.drawLine(c - r * 0.42f, c + r * 0.02f, c - r * 0.1f, c + r * 0.34f, paint);
                 canvas.drawLine(c - r * 0.1f, c + r * 0.34f, c + r * 0.46f, c - r * 0.3f, paint);
             } else {
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(0x66FFFFFF);
+                paint.setColor(glass ? 0x886E6889 : 0x66FFFFFF);
                 canvas.drawCircle(c, c, r, paint);
             }
         }
@@ -1072,11 +1131,11 @@ final class TgyUi {
         void refresh() {
             for (int i = 0; i < chips.size(); i++) {
                 TextView t = chips.get(i);
-                t.setTextColor(i == selected ? onAccent() : WHITE);
+                t.setTextColor(i == selected ? onInk() : fg());
                 if (i == selected) {
-                    t.setBackground(rounded(accent, 16, 0));
+                    t.setBackground(rounded(ink(), 16, 0));
                 } else {
-                    t.setBackground(rounded(glass ? 0x26FFFFFF : 0xFF2C2C2E, 16, glass ? 0x2AFFFFFF : 0));
+                    t.setBackground(rounded(glass ? 0x14000000 : 0xFF2C2C2E, 16, glass ? 0x33000000 : 0));
                 }
             }
         }
@@ -1094,7 +1153,7 @@ final class TgyUi {
         box.setPadding(dp(16), dp(4), dp(8), dp(4));
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
-            TextView t = text(c, names[i], 15, WHITE, true);
+            TextView t = fixed(text(c, names[i], 15, WHITE, true));
             t.setGravity(Gravity.CENTER);
             t.setPadding(dp(16), dp(11), dp(16), dp(11));
             t.setOnClickListener(v -> {
@@ -1134,7 +1193,7 @@ final class TgyUi {
         row.setPadding(dp(20), dp(18), dp(20), dp(18));
         row.setBackground(rowRipple());
         if (icon != null && icon.length() > 0) {
-            TextView ic = text(c, icon, 22, 0xFFCFCFD4, false);
+            TextView ic = fixed(text(c, icon, 22, 0xFFCFCFD4, false));
             ic.setGravity(Gravity.CENTER);
             row.addView(ic, linM(dp(32), WRAP, 0, 0, 16, 0));
         }
@@ -1188,6 +1247,7 @@ final class TgyUi {
         LinearLayout row = baseRow(c, icon, title, sub, r);
         if (value != null) {
             TextView val = text(c, value, 15, accentSoft(), true);
+            val.setTag("soft");
             val.setSingleLine(true);
             val.setEllipsize(TextUtils.TruncateAt.END);
             val.setMaxWidth(dp(130));
@@ -1283,7 +1343,11 @@ final class TgyUi {
         LinearLayout r = new LinearLayout(c);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.addView(a, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        r.addView(b, linWeight(1f, 10));
+        if (b == null) {
+            r.addView(new View(c), linWeight(1f, 10));
+        } else {
+            r.addView(b, linWeight(1f, 10));
+        }
         return r;
     }
 
@@ -1294,7 +1358,7 @@ final class TgyUi {
     }
 
     static TextView pill(Context c, String label, final View.OnClickListener click) {
-        TextView t = text(c, label, 16, WHITE, true);
+        TextView t = fixed(text(c, label, 16, WHITE, true));
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(22), dp(14), dp(22), dp(14));
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), rounded(0x33FFFFFF, 30, 0), null));
@@ -1306,9 +1370,15 @@ final class TgyUi {
     }
 
     static View hairline(Context c) {
-        View d = new View(c);
-        d.setBackgroundColor(0x1AFFFFFF);
-        return d;
+        return new View(c) {
+            private final Paint p = new Paint();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                p.setColor(glass ? 0x226E6889 : 0x1AFFFFFF);
+                canvas.drawRect(0, 0, getWidth(), getHeight(), p);
+            }
+        };
     }
 }
 JAVA
@@ -1352,7 +1422,7 @@ abstract class TgyBasePage extends BaseFragment {
         actionBar.setAllowOverlayTitle(false);
         actionBar.setTitle("");
         actionBar.setBackgroundColor(TgyUi.pageBg());
-        actionBar.setItemsColor(TgyUi.WHITE, false);
+        actionBar.setItemsColor(TgyUi.fg(), false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -1392,8 +1462,20 @@ abstract class TgyBasePage extends BaseFragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        try {
+            TgyUi.load(ctx);
+            actionBar.setBackgroundColor(TgyUi.pageBg());
+            actionBar.setItemsColor(TgyUi.fg(), false);
+            TgyUi.invalidateTree(fragmentView);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
     public boolean isLightStatusBar() {
-        return false;
+        return TgyUi.glass;
     }
 }
 JAVA
@@ -1534,8 +1616,8 @@ public class TelegyouDeletedPage extends TgyBasePage {
             int sel = TelegyouStyle.labelStyle();
             for (int i = 0; i < segs.size(); i++) {
                 TextView s = segs.get(i);
-                s.setBackground(i == sel ? TgyUi.rounded(TgyUi.accent, 18, 0) : null);
-                s.setTextColor(i == sel ? TgyUi.WHITE : TgyUi.muted());
+                s.setBackground(i == sel ? TgyUi.rounded(TgyUi.ink(), 18, 0) : null);
+                s.setTextColor(i == sel ? TgyUi.onInk() : TgyUi.muted());
             }
         } catch (Throwable ignored) {
         }
@@ -1551,14 +1633,14 @@ public class TelegyouDeletedPage extends TgyBasePage {
         LinearLayout hero = new LinearLayout(c);
         hero.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable hg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{TgyUi.mix(TgyUi.accent, TgyUi.WHITE, 0.25f), TgyUi.mix(TgyUi.accent, 0xFF000000, 0.35f)});
+                TgyUi.lightAccent() ? new int[]{TgyUi.mix(TgyUi.accent, 0xFF000000, 0.55f), TgyUi.mix(TgyUi.accent, 0xFF000000, 0.8f)} : new int[]{TgyUi.mix(TgyUi.accent, TgyUi.WHITE, 0.25f), TgyUi.mix(TgyUi.accent, 0xFF000000, 0.35f)});
         hg.setCornerRadius(TgyUi.dp(30));
         hero.setBackground(hg);
         hero.setPadding(TgyUi.dp(20), TgyUi.dp(20), TgyUi.dp(20), TgyUi.dp(20));
         stateText = TgyUi.text(c, "", 15, 0xDDFFFFFF, false);
         hero.addView(stateText, TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
 
-        TextView in = TgyUi.text(c, "Ты тут?", 17, TgyUi.WHITE, false);
+        TextView in = TgyUi.fixed(TgyUi.text(c, "Ты тут?", 17, TgyUi.WHITE, false));
         in.setPadding(TgyUi.dp(16), TgyUi.dp(10), TgyUi.dp(16), TgyUi.dp(10));
         in.setBackground(TgyUi.rounded(0x33FFFFFF, 20, 0));
         hero.addView(in, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 16, 60, 0));
@@ -1567,12 +1649,12 @@ public class TelegyouDeletedPage extends TgyBasePage {
         deletedBubble.setOrientation(LinearLayout.VERTICAL);
         deletedBubble.setPadding(TgyUi.dp(16), TgyUi.dp(10), TgyUi.dp(16), TgyUi.dp(8));
         deletedBubble.setBackground(TgyUi.rounded(0x55000000, 20, 0));
-        deletedBubble.addView(TgyUi.text(c, "Встретимся в восемь?", 17, TgyUi.WHITE, false), TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
+        deletedBubble.addView(TgyUi.fixed(TgyUi.text(c, "Встретимся в восемь?", 17, TgyUi.WHITE, false)), TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
         deletedMeta = TgyUi.text(c, "", 13, 0xFFE9D5FF, true);
         deletedBubble.addView(deletedMeta, new LinearLayout.LayoutParams(TgyUi.WRAP, TgyUi.WRAP, Gravity.END));
         hero.addView(deletedBubble, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 60, 8, 0, 0));
 
-        keepPill = TgyUi.text(c, "", 15, TgyUi.WHITE, true);
+        keepPill = TgyUi.fixed(TgyUi.text(c, "", 15, TgyUi.WHITE, true));
         keepPill.setGravity(Gravity.CENTER);
         keepPill.setPadding(TgyUi.dp(18), TgyUi.dp(12), TgyUi.dp(18), TgyUi.dp(12));
         keepPill.setOnClickListener(v -> {
@@ -1588,7 +1670,7 @@ public class TelegyouDeletedPage extends TgyBasePage {
         LinearLayout segBox = new LinearLayout(c);
         segBox.setOrientation(LinearLayout.HORIZONTAL);
         segBox.setPadding(TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4));
-        segBox.setBackground(TgyUi.rounded(TgyUi.glass ? 0x26FFFFFF : 0xFF1F1F1F, 22, 0));
+        segBox.setBackground(TgyUi.rounded(TgyUi.glass ? 0x14000000 : 0xFF1F1F1F, 22, 0));
         String[] names = TelegyouStyle.labelNames();
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
@@ -1783,6 +1865,9 @@ public class TelegyouLookPage extends TgyBasePage {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{TgyUi.mix(TgyUi.accent, TgyUi.WHITE, 0.35f), TgyUi.accent, TgyUi.mix(TgyUi.accent, 0xFF000000, 0.35f)});
         g.setCornerRadius(TgyUi.dp(30));
+        if (TgyUi.lightAccent()) {
+            g.setStroke(TgyUi.dp(2), TgyUi.glass ? 0xFF1C1C1E : 0xFFFFFFFF);
+        }
         hero.setBackground(g);
         int fg = TgyUi.onAccent();
         heroName.setTextColor(fg);
@@ -1801,18 +1886,20 @@ public class TelegyouLookPage extends TgyBasePage {
     private void paintSwatches() {
         for (int i = 0; i < swatches.length; i++) {
             boolean sel = TgyUi.ACCENTS[i] == TgyUi.accent;
-            swatches[i].setBackground(TgyUi.rounded(TgyUi.ACCENTS[i], 20, sel ? TgyUi.WHITE : 0));
+            boolean whiteSw = TgyUi.ACCENTS[i] == 0xFFF5F5F7;
+            int ringColor = sel ? (TgyUi.glass ? 0xFF1C1C1E : TgyUi.WHITE) : (whiteSw ? (TgyUi.glass ? 0x886E6889 : 0x88FFFFFF) : 0);
+            swatches[i].setBackground(TgyUi.ring(TgyUi.ACCENTS[i], 20, ringColor, sel ? 3 : 1.5f));
             swatches[i].setText(sel ? "✓" : "");
-            swatches[i].setTextColor(TgyUi.ACCENTS[i] == 0xFFF5F5F7 ? 0xFF1C1C1E : TgyUi.WHITE);
-            swatchNames[i].setTextColor(sel ? TgyUi.WHITE : TgyUi.muted());
+            swatches[i].setTextColor(whiteSw ? 0xFF1C1C1E : TgyUi.WHITE);
+            swatchNames[i].setTextColor(sel ? TgyUi.fg() : TgyUi.muted());
         }
     }
 
     private void paintModes() {
         for (int i = 0; i < 2; i++) {
             boolean sel = (i == 1) == TgyUi.glass;
-            modes[i].setBackground(sel ? TgyUi.rounded(TgyUi.accent, 18, 0) : null);
-            modes[i].setTextColor(sel ? TgyUi.onAccent() : TgyUi.muted());
+            modes[i].setBackground(sel ? TgyUi.rounded(TgyUi.ink(), 18, 0) : null);
+            modes[i].setTextColor(sel ? TgyUi.onInk() : TgyUi.muted());
         }
     }
 
@@ -1824,11 +1911,11 @@ public class TelegyouLookPage extends TgyBasePage {
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setPadding(TgyUi.dp(20), TgyUi.dp(22), TgyUi.dp(20), TgyUi.dp(22));
         hero.addView(new TgyUi.ScallopView(c, true, TgyUi.WHITE), TgyUi.lin(TgyUi.dp(64), TgyUi.dp(64)));
-        heroName = TgyUi.text(c, "Telegyou", 24, TgyUi.WHITE, true);
+        heroName = TgyUi.fixed(TgyUi.text(c, "Telegyou", 24, TgyUi.WHITE, true));
         hero.addView(heroName, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 10, 0, 0));
         accentName = TgyUi.text(c, "", 14, 0xCCFFFFFF, false);
         hero.addView(accentName, TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
-        heroPill = TgyUi.text(c, "Так выглядит твой цвет", 14, TgyUi.WHITE, true);
+        heroPill = TgyUi.fixed(TgyUi.text(c, "Так выглядит твой цвет", 14, TgyUi.WHITE, true));
         heroPill.setPadding(TgyUi.dp(18), TgyUi.dp(9), TgyUi.dp(18), TgyUi.dp(9));
         hero.addView(heroPill, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 12, 0, 0));
         l.addView(hero, TgyUi.linM(TgyUi.MATCH, TgyUi.WRAP, 16, 0, 16, 14));
@@ -1855,6 +1942,7 @@ public class TelegyouLookPage extends TgyBasePage {
                 cell.setOnClickListener(v -> {
                     TgyUi.tick(v);
                     TgyUi.saveAccent(c, TgyUi.ACCENTS[idx]);
+                    TgyUi.invalidateTree(fragmentView);
                     paintSwatches();
                     paintHero();
                     paintModes();
@@ -1869,13 +1957,13 @@ public class TelegyouLookPage extends TgyBasePage {
 
         // ---- background: two big segments
         l.addView(TgyUi.caption(c, "Фон"), TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
-        LinearLayout seg = new LinearLayout(c);
+        final LinearLayout seg = new LinearLayout(c);
         seg.setPadding(TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4));
-        seg.setBackground(TgyUi.rounded(TgyUi.glass ? 0x26FFFFFF : 0xFF1F1F1F, 24, 0));
+        seg.setBackground(TgyUi.rounded(TgyUi.glass ? 0x14000000 : 0xFF1F1F1F, 24, 0));
         String[] names = {"Тёмный", "Стекло"};
         for (int i = 0; i < 2; i++) {
             final boolean wantGlass = i == 1;
-            modes[i] = TgyUi.text(c, names[i], 16, TgyUi.WHITE, true);
+            modes[i] = TgyUi.fixed(TgyUi.text(c, names[i], 16, TgyUi.WHITE, true));
             modes[i].setGravity(Gravity.CENTER);
             modes[i].setPadding(0, TgyUi.dp(14), 0, TgyUi.dp(14));
             modes[i].setOnClickListener(v -> {
@@ -1885,8 +1973,13 @@ public class TelegyouLookPage extends TgyBasePage {
                 if (orbs != null) {
                     orbs.setMoving(TgyUi.orbsMove);
                 }
-                paintModes();
+                seg.setBackground(TgyUi.rounded(TgyUi.glass ? 0x14000000 : 0xFF1F1F1F, 24, 0));
+                actionBar.setBackgroundColor(TgyUi.pageBg());
+                actionBar.setItemsColor(TgyUi.fg(), false);
                 TgyUi.invalidateTree(fragmentView);
+                paintModes();
+                paintHero();
+                paintSwatches();
             });
             seg.addView(modes[i], new LinearLayout.LayoutParams(0, TgyUi.WRAP, 1f));
         }
@@ -1963,7 +2056,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
         TextView time = TgyUi.text(c, "", 12, 0xFFB0B0B6, false);
         if (type == 0) {
             bubble.setPadding(TgyUi.dp(16), TgyUi.dp(12), TgyUi.dp(16), TgyUi.dp(8));
-            TextView t = TgyUi.text(c, "Привет! Так будет выглядеть удалённое сообщение.", 17, TgyUi.WHITE, false);
+            TextView t = TgyUi.fixed(TgyUi.text(c, "Привет! Так будет выглядеть удалённое сообщение.", 17, TgyUi.WHITE, false));
             t.setMaxWidth(TgyUi.dp(230));
             bubble.addView(t, TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
             bubble.addView(time, new LinearLayout.LayoutParams(TgyUi.WRAP, TgyUi.WRAP, Gravity.END));
@@ -1971,7 +2064,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
             bubble.setPadding(TgyUi.dp(14), TgyUi.dp(12), TgyUi.dp(16), TgyUi.dp(8));
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView play = TgyUi.text(c, "▶", 16, TgyUi.WHITE, false);
+            TextView play = TgyUi.fixed(TgyUi.text(c, "▶", 16, TgyUi.WHITE, false));
             play.setGravity(Gravity.CENTER);
             play.setBackground(TgyUi.rounded(TgyUi.accent, 22, 0));
             row.addView(play, TgyUi.lin(TgyUi.dp(44), TgyUi.dp(44)));
@@ -1983,7 +2076,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
             bubble.setPadding(TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4), TgyUi.dp(4));
             FrameLayout photo = new FrameLayout(c);
             photo.setBackground(TgyUi.rounded(TgyUi.mix(TgyUi.accent, 0xFF000000, 0.25f), 18, 0));
-            TextView ic = TgyUi.text(c, "Фото", 18, TgyUi.WHITE, true);
+            TextView ic = TgyUi.fixed(TgyUi.text(c, "Фото", 18, TgyUi.WHITE, true));
             photo.addView(ic, new FrameLayout.LayoutParams(TgyUi.WRAP, TgyUi.WRAP, Gravity.CENTER));
             time.setTextColor(TgyUi.WHITE);
             time.setPadding(TgyUi.dp(8), TgyUi.dp(3), TgyUi.dp(8), TgyUi.dp(3));
@@ -2027,7 +2120,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
     private void updateTitle() {
         pageTitle.setText(titles[cur]);
         for (int i = 0; i < 3; i++) {
-            dots[i].setBackground(TgyUi.rounded(i == cur ? TgyUi.accent : 0x44FFFFFF, 4, 0));
+            dots[i].setBackground(TgyUi.rounded(i == cur ? TgyUi.ink() : (TgyUi.glass ? 0x446E6889 : 0x44FFFFFF), 4, 0));
         }
     }
 
@@ -2046,7 +2139,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
     void build(final Context c, LinearLayout l) {
         l.addView(TgyUi.caption(c, "Свайпай в стороны"), TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
         TgyUi.GlassCard pv = TgyUi.card(c);
-        pv.setPadding(0, 0, 0, TgyUi.dp(12));
+        pv.setPadding(0, 0, 0, TgyUi.dp(20));
         pager = new FrameLayout(c);
         for (int i = 0; i < 3; i++) {
             pages[i] = buildPage(c, i);
@@ -2083,7 +2176,7 @@ public class TelegyouPreviewFragment extends TgyBasePage {
         dr.setGravity(Gravity.CENTER);
         for (int i = 0; i < 3; i++) {
             dots[i] = new View(c);
-            dr.addView(dots[i], TgyUi.linM(TgyUi.dp(8), TgyUi.dp(8), 4, 8, 4, 0));
+            dr.addView(dots[i], TgyUi.linM(TgyUi.dp(8), TgyUi.dp(8), 4, 4, 4, 6));
         }
         pv.addView(dr, TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
         addCard(pv);
@@ -2244,7 +2337,9 @@ public class TelegyouArchiveFragment extends TgyBasePage {
         if (es.isEmpty()) {
             TgyUi.GlassCard empty = TgyUi.card(ctx);
             empty.setPadding(TgyUi.dp(24), TgyUi.dp(36), TgyUi.dp(24), TgyUi.dp(36));
-            empty.addView(new TgyUi.ScallopView(ctx, true, TgyUi.WHITE), TgyUi.lin(TgyUi.MATCH, TgyUi.dp(64)));
+            LinearLayout.LayoutParams icp = TgyUi.lin(TgyUi.dp(72), TgyUi.dp(72));
+            icp.gravity = Gravity.CENTER_HORIZONTAL;
+            empty.addView(new TgyUi.ScallopView(ctx, true, TgyUi.WHITE), icp);
             TextView t = TgyUi.text(ctx, "Архив пуст", 20, TgyUi.WHITE, true);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, TgyUi.dp(10), 0, TgyUi.dp(4));
@@ -2266,6 +2361,7 @@ public class TelegyouArchiveFragment extends TgyBasePage {
             head.setGravity(Gravity.CENTER_VERTICAL);
             String who = (e.from == null || e.from.length() == 0) ? "" : e.from;
             TextView w = TgyUi.text(ctx, who, 15, TgyUi.accentSoft(), true);
+            w.setTag("soft");
             w.setSingleLine(true);
             head.addView(w, new LinearLayout.LayoutParams(0, TgyUi.WRAP, 1f));
             head.addView(TgyUi.text(ctx, fmt.format(new Date(e.date * 1000L)), 12, TgyUi.muted(), false), TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
@@ -2275,7 +2371,7 @@ public class TelegyouArchiveFragment extends TgyBasePage {
             if (tl.length() > 0) {
                 TextView tv = TgyUi.text(ctx, tl, 14, TgyUi.WHITE, false);
                 tv.setPadding(TgyUi.dp(10), TgyUi.dp(4), TgyUi.dp(10), TgyUi.dp(4));
-                tv.setBackground(TgyUi.rounded(0x26FFFFFF, 10, 0));
+                tv.setBackground(TgyUi.rounded(TgyUi.glass ? 0x14000000 : 0x26FFFFFF, 10, 0));
                 card.addView(tv, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 8, 0, 0));
             }
 
@@ -2346,6 +2442,8 @@ public class TelegyouSettingsFragment extends BaseFragment {
         actionBar.setTitle("");
         actionBar.setBackgroundColor(0x00000000);
         actionBar.setItemsColor(TgyUi.WHITE, false);
+        // the bar lives inside our own view: it slides together with the page (no second arrow, no white strip)
+        actionBar.setAddToContainer(false);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -2369,9 +2467,9 @@ public class TelegyouSettingsFragment extends BaseFragment {
         // ---- colored header
         TgyUi.HeaderBg header = new TgyUi.HeaderBg(context);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
-        header.setPadding(0, TgyUi.dp(70), 0, TgyUi.dp(44));
+        header.setPadding(0, TgyUi.dp(96), 0, TgyUi.dp(44));
         header.addView(new TgyUi.ScallopView(context, true, TgyUi.WHITE), TgyUi.lin(TgyUi.dp(150), TgyUi.dp(150)));
-        TextView name = TgyUi.text(context, "Telegyou", 40, TgyUi.WHITE, true);
+        TextView name = TgyUi.fixed(TgyUi.text(context, "Telegyou", 40, TgyUi.WHITE, true));
         header.addView(name, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 16, 0, 0));
         TextView ver = TgyUi.text(context, VERSION, 17, 0xCCFFFFFF, false);
         header.addView(ver, TgyUi.linM(TgyUi.WRAP, TgyUi.WRAP, 0, 2, 0, 14));
@@ -2393,12 +2491,12 @@ public class TelegyouSettingsFragment extends BaseFragment {
                 TgyUi.tile(context, "@img:trash", "Удалённые", v -> presentFragment(new TelegyouDeletedPage()))),
                 TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
         tiles.addView(TgyUi.tileRow(context,
-                TgyUi.tile(context, "@img:badge", "Мой бейдж", v -> presentFragment(new TelegyouBadgePage())),
-                TgyUi.tile(context, "@img:look", "Внешний вид", v -> presentFragment(new TelegyouLookPage()))),
+                TgyUi.tile(context, "@img:look", "Внешний вид", v -> presentFragment(new TelegyouLookPage())),
+                TgyUi.tile(context, "@img:view", "Вид удалённых", v -> presentFragment(new TelegyouPreviewFragment()))),
                 TgyUi.linM(TgyUi.MATCH, TgyUi.WRAP, 0, 10, 0, 0));
         tiles.addView(TgyUi.tileRow(context,
-                TgyUi.tile(context, "@img:view", "Вид удалённых", v -> presentFragment(new TelegyouPreviewFragment())),
-                TgyUi.tile(context, "@img:archive", "Архив удаленок", v -> presentFragment(new TelegyouArchiveFragment(0L)))),
+                TgyUi.tile(context, "@img:archive", "Архив удаленок", v -> presentFragment(new TelegyouArchiveFragment(0L))),
+                null),
                 TgyUi.linM(TgyUi.MATCH, TgyUi.WRAP, 0, 10, 0, 0));
         sheet.addView(tiles, TgyUi.linM(TgyUi.MATCH, TgyUi.WRAP, 16, 0, 16, 14));
 
@@ -2412,6 +2510,19 @@ public class TelegyouSettingsFragment extends BaseFragment {
         frame.addView(scroll, new FrameLayout.LayoutParams(TgyUi.MATCH, TgyUi.MATCH));
         frame.addView(actionBar, new FrameLayout.LayoutParams(TgyUi.MATCH, TgyUi.WRAP));
         return fragmentView;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        try {
+            TgyUi.load(ctx);
+            if (orbs != null) {
+                orbs.setMoving(TgyUi.orbsMove);
+            }
+            TgyUi.invalidateTree(fragmentView);
+        } catch (Throwable ignored) {
+        }
     }
 
     private android.graphics.drawable.GradientDrawable sheetShape() {
