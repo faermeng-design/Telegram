@@ -2547,6 +2547,183 @@ public class TelegyouDevPage extends TgyBasePage {
 }
 JAVA
 
+cat > "$UI/TelegyouStreakPage.java" <<'JAVA'
+package org.telegram.ui;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.telegram.messenger.TgyStreaks;
+
+/** Telegyou: статистика переписки в чате - стрик, сообщения, график активности. */
+public class TelegyouStreakPage extends TgyBasePage {
+
+    private final long dialogId;
+    private final int account;
+
+    private TextView heroPlane;
+    private TextView heroDays;
+    private TextView heroCaption;
+    private TgyUi.Row messagesRow;
+    private TgyUi.Row bestRow;
+    private GraphView graph;
+
+    public TelegyouStreakPage(long dialogId, int account) {
+        this.dialogId = dialogId;
+        this.account = account;
+    }
+
+    @Override
+    String pageTitle() {
+        return "Статистика чата";
+    }
+
+    @Override
+    void build(final Context c, LinearLayout l) {
+        FrameLayout hero = new FrameLayout(c);
+        LinearLayout heroInner = new LinearLayout(c);
+        heroInner.setOrientation(LinearLayout.VERTICAL);
+        heroInner.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        heroPlane = TgyUi.text(c, "✈️", 54, TgyUi.WHITE, false);
+        heroPlane.setGravity(Gravity.CENTER);
+        heroInner.addView(heroPlane, TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
+
+        heroDays = TgyUi.text(c, "0 дней", 30, TgyUi.WHITE, true);
+        heroDays.setGravity(Gravity.CENTER);
+        heroDays.setPadding(0, TgyUi.dp(8), 0, 0);
+        heroInner.addView(heroDays, TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
+
+        heroCaption = TgyUi.text(c, "подряд подряд", 14, TgyUi.muted(), false);
+        heroCaption.setGravity(Gravity.CENTER);
+        heroCaption.setPadding(0, TgyUi.dp(2), 0, 0);
+        heroInner.addView(heroCaption, TgyUi.lin(TgyUi.WRAP, TgyUi.WRAP));
+
+        FrameLayout.LayoutParams heroInnerLp = new FrameLayout.LayoutParams(TgyUi.WRAP, TgyUi.WRAP, Gravity.CENTER);
+        hero.addView(heroInner, heroInnerLp);
+        l.addView(hero, TgyUi.linM(TgyUi.MATCH, TgyUi.dp(140), 0, 0, 0, 8));
+
+        l.addView(TgyUi.caption(c, "Сообщения"), TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
+        TgyUi.GlassCard msgCard = TgyUi.card(c);
+        messagesRow = TgyUi.actionRow(c, null, "Всего сообщений в чате", null, "…", v -> {});
+        msgCard.addView(messagesRow.view, TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
+        divider(msgCard);
+        bestRow = TgyUi.actionRow(c, null, "Лучший стрик", null, "…", v -> {});
+        msgCard.addView(bestRow.view, TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
+        addCard(msgCard);
+
+        l.addView(TgyUi.caption(c, "Активность за 14 дней"), TgyUi.lin(TgyUi.MATCH, TgyUi.WRAP));
+        TgyUi.GlassCard graphCard = TgyUi.card(c);
+        graph = new GraphView(c);
+        graphCard.addView(graph, TgyUi.lin(TgyUi.MATCH, TgyUi.dp(130)));
+        addCard(graphCard);
+
+        TgyStreaks.Data cached = TgyStreaks.cached(dialogId);
+        if (cached != null) {
+            apply(cached);
+        }
+        TgyStreaks.load(account, dialogId, this::apply);
+    }
+
+    private void apply(TgyStreaks.Data data) {
+        if (data == null || heroDays == null) {
+            return;
+        }
+        heroDays.setText(data.streak + " " + dayWord(data.streak));
+        if (data.state == TgyStreaks.STATE_BROKEN) {
+            heroPlane.setText("💥");
+            heroPlane.setRotation(0f);
+            heroCaption.setText("стрик прервался");
+        } else if (data.state == TgyStreaks.STATE_WARN) {
+            heroPlane.setText("✈️");
+            heroPlane.setRotation(-28f);
+            heroCaption.setText("напиши сегодня, чтобы не сбить стрик");
+        } else if (data.streak > 0) {
+            heroPlane.setText("✈️");
+            heroPlane.setRotation(0f);
+            heroCaption.setText("подряд подряд");
+        } else {
+            heroPlane.setText("✈️");
+            heroPlane.setRotation(0f);
+            heroCaption.setText("начни переписку, чтобы начать стрик");
+        }
+        if (messagesRow != null) {
+            messagesRow.value.setText(String.valueOf(data.totalMessages));
+        }
+        if (bestRow != null) {
+            bestRow.value.setText(data.bestStreak + " " + dayWord(data.bestStreak));
+        }
+        if (graph != null) {
+            graph.setData(data.daily);
+        }
+    }
+
+    private static String dayWord(int n) {
+        int n10 = n % 10, n100 = n % 100;
+        if (n10 == 1 && n100 != 11) {
+            return "день";
+        }
+        if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) {
+            return "дня";
+        }
+        return "дней";
+    }
+
+    /** Простой бар-график сообщений по дням, 0 = сегодня справа. */
+    private static class GraphView extends View {
+        private int[] data = new int[14];
+        private final Paint bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint axis = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GraphView(Context c) {
+            super(c);
+            bar.setColor(0xFF9B5CFF);
+            axis.setColor(0x33FFFFFF);
+            axis.setStrokeWidth(TgyUi.dp(1));
+            setPadding(TgyUi.dp(16), TgyUi.dp(14), TgyUi.dp(16), TgyUi.dp(10));
+        }
+
+        void setData(int[] values) {
+            this.data = values != null ? values : new int[14];
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth() - getPaddingLeft() - getPaddingRight();
+            int h = getHeight() - getPaddingTop() - getPaddingBottom();
+            if (w <= 0 || h <= 0 || data == null || data.length == 0) {
+                return;
+            }
+            int n = data.length;
+            int max = 1;
+            for (int v : data) {
+                if (v > max) {
+                    max = v;
+                }
+            }
+            float slot = (float) w / n;
+            float barWidth = Math.min(slot * 0.5f, TgyUi.dp(14));
+            float baseY = getHeight() - getPaddingBottom();
+            canvas.drawLine(getPaddingLeft(), baseY, getWidth() - getPaddingRight(), baseY, axis);
+            for (int i = 0; i < n; i++) {
+                int idx = n - 1 - i;
+                int v = data[idx];
+                float cx = getPaddingLeft() + slot * i + slot / 2f;
+                float barH = v <= 0 ? 0 : Math.max(TgyUi.dp(2), h * (v / (float) max));
+                canvas.drawRoundRect(cx - barWidth / 2f, baseY - barH, cx + barWidth / 2f, baseY, TgyUi.dp(3), TgyUi.dp(3), bar);
+            }
+        }
+    }
+}
+JAVA
+
 cat > "$UI/TelegyouSettingsFragment.java" <<'JAVA'
 package org.telegram.ui;
 
@@ -4023,7 +4200,7 @@ B64
 python3 - <<'PY'
 import os
 B = "TMessagesProj/src/main/java/org/telegram/"
-names = ['TgyUi', 'TgyBasePage', 'TelegyouGhostPage', 'TelegyouDeletedPage', 'TelegyouBadgePage', 'TelegyouLookPage', 'TelegyouPreviewFragment', 'TelegyouArchiveFragment', 'TelegyouDevPage', 'TelegyouSettingsFragment']
+names = ['TgyUi', 'TgyBasePage', 'TelegyouGhostPage', 'TelegyouDeletedPage', 'TelegyouBadgePage', 'TelegyouLookPage', 'TelegyouPreviewFragment', 'TelegyouArchiveFragment', 'TelegyouDevPage', 'TelegyouStreakPage', 'TelegyouSettingsFragment']
 for n in names:
     p = B + "ui/" + n + ".java"
     s = open(p, encoding="utf-8").read()
