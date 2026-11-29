@@ -1,0 +1,71 @@
+== files ==
+TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+== DialogCell: nameString and chat.title ==
+1323:        CharSequence nameString = "";
+1484:            nameString = customDialog.name;
+2242:                nameString = titleOverride;
+2244:                nameString = getString(R.string.ArchivedChats);
+2252:                        nameString = MessagesController.getInstance(currentAccount).getTopicsController().getTopicIconName(chat, message, currentMessagePaint, topicIconInName);
+2254:                            nameString = "";
+2261:                        nameString = showTopicIconInName ? ForumUtilities.getTopicSpannedName(forumTopic, Theme.dialogs_namePaint[paintIndex], topicIconInName, false) : AndroidUtilities.escape(forumTopic.title);
+2270:                            nameString = sb;
+2272:                            nameString = AndroidUtilities.escape(chat.title);
+2275:                        nameString = AndroidUtilities.escape(chat.title);
+2279:                        nameString = getString(R.string.RepliesTitle);
+2281:                        nameString = getString(R.string.AnonymousForward);
+2284:                            nameString = getString(R.string.MyNotes);
+2286:                            nameString = getString(R.string.FromYou);
+2291:                            nameString = getString(R.string.SavedMessages);
+2298:                        nameString = showTopicIconInName ? ForumUtilities.getTopicSpannedName(forumTopic, Theme.dialogs_namePaint[paintIndex], topicIconInName, false) : AndroidUtilities.escape(forumTopic.title);
+2300:                        nameString = AndroidUtilities.escape(UserObject.getUserName(user));
+2304:                    nameString = getString(R.string.HiddenName);
+2437:                nameString = ((String) nameString).replace('\n', ' ');
+5630:                sb.append(chat.title);
+== DialogCell: replaceEmoji for name ==
+1209:        return Emoji.replaceEmoji(builder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+1261:        return Emoji.replaceEmoji(builder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+1448:                messageString = Emoji.replaceEmoji(stringBuilder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+1699:                        messageString = Emoji.replaceEmoji(stringBuilder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+1873:                                messageString = Emoji.replaceEmoji(stringBuilder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+2085:                                    Emoji.replaceEmoji(builder, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+2451:            nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.dialogs_namePaint[paintIndex].getFontMetricsInt(), false);
+2724:            messageString = Emoji.replaceEmoji(mess, Theme.dialogs_messagePaint[paintIndex].getFontMetricsInt(), false);
+2781:                buttonString = Emoji.replaceEmoji(buttonString, currentMessagePaint.getFontMetricsInt(), false);
+== ChatAvatarContainer: setTitle ==
+939:    public void setTitle(CharSequence value) {
+940:        setTitle(value, false, false, false, false, null, false);
+943:    public void setTitle(CharSequence value, boolean scam, boolean fake, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+== ChatActivity: avatarContainer.setTitle ==
+3974:                        avatarContainer.setTitle(name);
+20233:                avatarContainer.setTitle(ForumUtilities.getMonoForumTitle(currentAccount, currentChat), currentChat.scam, currentChat.fake, currentChat.verified, false, null, animated);
+20239:                        avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(chat.title)), chat.scam, chat.fake, chat.verified, false, chat.emoji_status, animated);
+20241:                        avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(currentChat.title)), currentChat.scam, currentChat.fake, currentChat.verified, false, currentChat.emoji_status, animated);
+20245:                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))), user.scam, user.fake, user.verified, user.premium, user.emoji_status, animated);
+20249:                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(chat.title)), chat.scam, chat.fake, chat.verified, false, chat.emoji_status, animated);
+20252:                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(currentChat.title)), currentChat.scam, currentChat.fake, currentChat.verified, false, currentChat.emoji_status, animated);
+20255:            avatarContainer.setTitle(getString(R.string.WelcomeMessage));
+20258:                avatarContainer.setTitle(LocaleController.getString(R.string.BusinessGreet));
+20260:                avatarContainer.setTitle(LocaleController.getString(R.string.BusinessAway));
+20262:                avatarContainer.setTitle(quickReplyShortcut);
+20266:                avatarContainer.setTitle(businessLink.title);
+20268:                avatarContainer.setTitle(LocaleController.getString(R.string.BusinessLink));
+20280:                avatarContainer.setTitle(LocaleController.getString(R.string.RepliesTitle));
+20282:                avatarContainer.setTitle(LocaleController.getString(R.string.AnonymousForward));
+20284:                avatarContainer.setTitle(LocaleController.getString(R.string.MyNotes));
+20286:                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))));
+20288:                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(chat.title)));
+20290:                avatarContainer.setTitle("");
+20297:                    avatarContainer.setTitle(LocaleController.formatPluralString("Comments", threadMessageObject.getRepliesCount()));
+20299:                    avatarContainer.setTitle(LocaleController.getString(R.string.CommentsTitle));
+20302:                avatarContainer.setTitle(LocaleController.formatPluralString("Replies", threadMessageObject.getRepliesCount()));
+20305:            avatarContainer.setTitle(LocaleController.getString(R.string.RepliesTitle));
+20307:            avatarContainer.setTitle(LocaleController.getString(R.string.AnonymousForward));
+20310:                avatarContainer.setTitle(LocaleController.getString(R.string.Reminders));
+20312:                avatarContainer.setTitle(LocaleController.getString(R.string.ScheduledMessages));
+20315:            avatarContainer.setTitle(LocaleController.formatPluralString("PinnedMessagesCount", getPinnedMessagesCount()));
+20317:            avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(currentChat.title)), currentChat.scam, currentChat.fake, currentChat.verified, false, currentChat.emoji_status, animated);
+20320:                avatarContainer.setTitle(LocaleController.getString(R.string.SavedMessages));
+20323:                    avatarContainer.setTitle(PhoneFormat.getInstance().format("+" + currentUser.phone), currentUser.scam, currentUser.fake, currentUser.verified, getMessagesController().isPremiumUser(currentUser), currentUser.emoji_status, animated);
+grep: write error: Broken pipe
