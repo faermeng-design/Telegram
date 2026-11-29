@@ -32,7 +32,7 @@ p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
 old = '        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0"'
 assert old in s, "anchor not found in root build.gradle"
-s = s.replace(old, old + '\n        classpath "com.chaquo.python:gradle:17.0.2"', 1)
+s = s.replace(old, old + '\n        classpath "com.chaquo.python:gradle:17.0.0"', 1)
 open(p, "w", encoding="utf-8").write(s)
 print("zz-pyengine: chaquopy classpath добавлен в корневой build.gradle")
 PY
