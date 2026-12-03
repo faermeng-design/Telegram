@@ -201,44 +201,24 @@ public class TelegyouGarland extends View {
             oy += v.getTop() + v.getTranslationY();
             v = v.getParent() instanceof View ? (View) v.getParent() : null;
         }
-        float w = Math.min(textW, tv.getWidth() * tv.getScaleX()) + dp(10);
-        float h = tv.getHeight() * tv.getScaleY() * 0.95f;
-        float left = ox - dp(5);
-        float top = oy + tv.getHeight() * 0.03f;
-        float right = left + w, bottom = top + h;
+        float w = Math.min(textW, tv.getWidth() * tv.getScaleX()) + dp(8);
+        float left = ox - dp(4);
+        float top = oy - dp(5);
         float t = now();
         int alpha = (int) (255 * tv.getAlpha());
 
-        back.reset();
+        // низкая «волна» строго над словом
         front.reset();
-        int turns = 3;
-        float seg = w / turns;
-        for (int k = 0; k < turns; k++) {
+        int waves = 3;
+        float seg = w / waves;
+        front.moveTo(left, top);
+        for (int k = 0; k < waves; k++) {
             float x0 = left + seg * k;
-            back.moveTo(x0, bottom - dp(2));
-            back.cubicTo(x0 + seg * 0.25f, top - dp(4), x0 + seg * 0.5f, top - dp(5), x0 + seg * 0.62f, top - dp(1));
-            front.moveTo(x0 + seg * 0.62f, top - dp(1));
-            front.cubicTo(x0 + seg * 0.75f, top + h * 0.5f, x0 + seg * 0.9f, bottom + dp(3), x0 + seg, bottom - dp(2));
+            float sway = (float) Math.sin(t * 1.5f + k * 1.4f) * dp(1);
+            front.quadTo(x0 + seg / 2f + sway, top + dp(4), x0 + seg, top);
         }
-        float sway1 = (float) Math.sin(t * 1.6f) * dp(4);
-        float sway2 = (float) Math.sin(t * 1.3f + 1.7f) * dp(4);
-        float hang = dp(16);
-        loop1.reset();
-        loop1.moveTo(left, bottom - dp(2));
-        loop1.cubicTo(left - dp(4) + sway1, bottom + hang, left - dp(16) + sway1, bottom + hang, left - dp(18), top + h * 0.3f);
-        loop2.reset();
-        loop2.moveTo(right, bottom - dp(2));
-        loop2.cubicTo(right + dp(8) + sway2, bottom + hang, right + dp(22) + sway2, bottom + hang * 0.9f, right + dp(26), top + h * 0.35f);
-
-        painter.wire(c, back, alpha);
-        painter.wire(c, loop1, alpha);
-        painter.wire(c, loop2, alpha);
         painter.wire(c, front, alpha);
-        int idx = 0;
-        idx = painter.bulbs(c, back, idx, t, alpha, dp(15), 1f);
-        idx = painter.bulbs(c, loop1, idx, t, alpha, dp(12), 0.9f);
-        idx = painter.bulbs(c, loop2, idx, t, alpha, dp(12), 0.9f);
-        painter.bulbs(c, front, idx, t, alpha, dp(15), 1f);
+        painter.bulbs(c, front, 0, t, alpha, dp(12), 0.6f);
         postInvalidateDelayed(FRAME);
     }
 

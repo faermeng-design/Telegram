@@ -21,7 +21,6 @@ public class TelegyouSettingsFragment extends TelegyouPage {
 
     private int taps = 0;
     private long lastTap = 0;
-    private TelegyouPlaneView plane;
 
     @Override
     protected String pageTitle() {
@@ -80,6 +79,34 @@ public class TelegyouSettingsFragment extends TelegyouPage {
         return r;
     }
 
+    /** Круглая аватарка Telegyou; нажатие — лёгкий поворот. */
+    private View avatar(Context c) {
+        final android.widget.ImageView v = new android.widget.ImageView(c);
+        v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        try (java.io.InputStream in = c.getAssets().open("telegyou/avatar.jpg")) {
+            v.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in));
+        } catch (Throwable t) {
+            org.telegram.messenger.FileLog.e(t);
+        }
+        v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        v.setClipToOutline(true);
+        v.setElevation(TelegyouUi.dp(8));
+        v.setContentDescription("Telegyou");
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                TelegyouUi.tick(x);
+                x.animate().rotationBy(360).setDuration(700).start();
+            }
+        });
+        return v;
+    }
+
     @Override
     protected void build(final Context c, LinearLayout list) {
         TelegyouTheme.touch();
@@ -89,8 +116,10 @@ public class TelegyouSettingsFragment extends TelegyouPage {
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        plane = new TelegyouPlaneView(c);
-        hero.addView(plane, new LinearLayout.LayoutParams(TelegyouUi.dp(260), TelegyouUi.dp(210)));
+        LinearLayout.LayoutParams av = new LinearLayout.LayoutParams(TelegyouUi.dp(156), TelegyouUi.dp(156));
+        av.topMargin = TelegyouUi.dp(8);
+        av.bottomMargin = TelegyouUi.dp(18);
+        hero.addView(avatar(c), av);
 
         TextView name = TelegyouUi.text(c, "Telegyou", 38, Color.WHITE, true);
         hero.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
