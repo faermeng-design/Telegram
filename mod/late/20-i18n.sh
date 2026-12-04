@@ -52,6 +52,10 @@ public class TelegyouLang {
     }
 
     private static int lang0() {
+        String own = TelegyouTranslate.code();
+        if (own.length() > 0) {
+            return "ru".equals(own) ? 0 : "uk".equals(own) ? 2 : 1;
+        }
         String s = null;
         try {
             LocaleController.LocaleInfo li = LocaleController.getInstance().getCurrentLocaleInfo();
@@ -73,6 +77,11 @@ public class TelegyouLang {
         return 1;
     }
 
+    /** Есть ли готовый ручной перевод. */
+    public static boolean builtIn(String code, String ru) {
+        return ("en".equals(code) || "uk".equals(code)) && MAP.containsKey(ru);
+    }
+
     public static String t(String ru) {
         if (ru == null) {
             return null;
@@ -82,6 +91,13 @@ public class TelegyouLang {
             return ru;
         }
         String[] v = MAP.get(ru);
+        String own = TelegyouTranslate.code();
+        if (own.length() > 0 && !builtIn(own, ru)) {
+            String x = TelegyouTranslate.cached(own, ru);
+            if (x != null) {
+                return x;
+            }
+        }
         return v == null ? ru : v[l - 1];
     }
 }
