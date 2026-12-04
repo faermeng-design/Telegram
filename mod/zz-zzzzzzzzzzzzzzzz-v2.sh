@@ -7,7 +7,7 @@ sys.path.insert(0, "mod")
 from _ascii import to_ascii, install
 B = "TMessagesProj/src/main/java/org/telegram/"
 
-for n in ("TelegyouProfileBanner.java", "TelegyouTranslate.java"):
+for n in ("TelegyouProfileBanner.java", "TelegyouBannerNet.java", "TelegyouTranslate.java"):
     install(n, B + "messenger/")
 for n in ("TelegyouKit.java", "TelegyouBannerFragment.java", "TelegyouTyping.java",
           "TelegyouTypingFragment.java", "TelegyouLanguageFragment.java"):
@@ -205,7 +205,7 @@ if "static synchronized void remove(" not in s:
 
 # ---------- 4. Баннер профиля ----------
 edit("ui/ProfileActivity.java", "                    canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);\n                }\n                if (hasEmoji && !capturing) {",
-     "                    canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);\n                }\n                if (userId != 0 && userId == getUserConfig().getClientUserId()) { // telegyou:banner\n                    org.telegram.messenger.TelegyouProfileBanner.draw(canvas, getMeasuredWidth(), y1, mediaHeaderAnimationProgress);\n                }\n                if (hasEmoji && !capturing) {", "баннер в шапке профиля")
+     "                    canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);\n                }\n                if (userId != 0) { // telegyou:banner\n                    org.telegram.messenger.TelegyouBannerNet.draw(this, canvas, userId, userId == getUserConfig().getClientUserId(), getMeasuredWidth(), y1, mediaHeaderAnimationProgress);\n                }\n                if (hasEmoji && !capturing) {", "баннер в шапке профиля")
 edit("ui/ProfileActivity.java", "                editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));",
      "                editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));\n                otherItem.addSubItem(0x7e1f, R.drawable.msg_addphoto, org.telegram.messenger.TelegyouLang.t(\"Баннер профиля\"));", "пункт меню «Баннер профиля»")
 edit("ui/ProfileActivity.java", "                } else if (id == 0x7e1e) {",
