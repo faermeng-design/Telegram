@@ -1289,6 +1289,14 @@ function render() {
   }
 }
 
+function tgyTick() {
+  try { if (window.TgyNative && window.TgyNative.vibrate) { window.TgyNative.vibrate(); } } catch (e) {}
+}
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button, a, [onclick], .card, .row-card, .mark-row, .switch, .switch-row, .nav-btn, .tile-card, .update-btn, .go-btn, .swatch-btn, .bell-btn, .avatar-item, .channel-card, .hero-card, [role="button"]');
+  if (t) { tgyTick(); }
+}, true);
+
 syncFromNative();
 setupDockDrag();
 updateDockPill(state.tab);
@@ -1444,6 +1452,18 @@ public class TelegyouWebFragment extends BaseFragment {
         @JavascriptInterface
         public void setDim(int v) {
             TelegyouStyle.setDimPercent(v);
+        }
+
+        @JavascriptInterface
+        public void vibrate() {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (web != null) {
+                    try {
+                        web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

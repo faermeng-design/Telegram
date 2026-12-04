@@ -961,6 +961,7 @@ import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.TelegyouTheme;
+import org.telegram.messenger.TelegyouTranslate;
 import org.telegram.ui.ActionBar.BaseFragment;
 
 /** Основа всех страниц мода: живой фон, своя шапка со стрелкой, стеклянные карточки. */
@@ -972,6 +973,7 @@ public abstract class TelegyouPage extends BaseFragment {
     protected ScrollView scroll;
     protected Context ctx;
     private int builtVersion = -1;
+    private int builtLangVersion = -1;
 
     /** Заголовок страницы или null, если страница рисует шапку сама. */
     protected abstract String pageTitle();
@@ -1022,6 +1024,7 @@ public abstract class TelegyouPage extends BaseFragment {
             return;
         }
         builtVersion = TelegyouTheme.version;
+        builtLangVersion = TelegyouTranslate.version;
         list.removeAllViews();
         int top = AndroidUtilities.statusBarHeight + TelegyouUi.dp(66);
         list.setPadding(0, top, 0, TelegyouUi.dp(56));
@@ -1043,7 +1046,7 @@ public abstract class TelegyouPage extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (builtVersion != TelegyouTheme.version) {
+        if (builtVersion != TelegyouTheme.version || builtLangVersion != TelegyouTranslate.version) {
             rebuild();
         }
     }
@@ -1747,6 +1750,20 @@ public class TelegyouLookFragment extends TelegyouPage {
 
     @Override
     protected void build(Context c, LinearLayout list) {
+        // ---- иконка приложения
+        list.addView(TelegyouUi.section(c, "Иконка приложения"));
+        LinearLayout iconCard = TelegyouUi.card(c);
+        iconCard.addView(TelegyouUi.arrowRow(c, "Сменить иконку",
+                TelegyouIconFragment.name(TelegyouIconFragment.currentIndex(c)),
+                new TelegyouUi.OnClick() {
+            @Override
+            public void run() {
+                presentFragment(new TelegyouIconFragment());
+            }
+        }));
+        list.addView(iconCard);
+        list.addView(TelegyouUi.note(c, "Выбор из 11 иконок. После сохранения значок на рабочем столе сменится через несколько секунд."));
+
         // ---- предпросмотр цвета
         LinearLayout prev = new LinearLayout(c);
         prev.setOrientation(LinearLayout.VERTICAL);
@@ -1771,17 +1788,6 @@ public class TelegyouLookFragment extends TelegyouPage {
 
         // ---- цвет
         list.addView(TelegyouUi.section(c, "Цвет"));
-        LinearLayout autoCard = TelegyouUi.card(c);
-        autoCard.addView(new TelegyouUi.SwitchRow(c, "Цвет как у системы",
-                "Цвет мода подбирается под тёмную или светлую тему Telegram",
-                TelegyouTheme.accentAuto(), new TelegyouUi.OnBool() {
-            @Override
-            public void on(boolean v) {
-                TelegyouTheme.setAccentAuto(v);
-                apply();
-            }
-        }));
-        list.addView(autoCard);
         LinearLayout colors = TelegyouUi.card(c);
         colors.addView(grid(c, 3, TelegyouTheme.ACCENTS.length, false));
         list.addView(colors);
@@ -1803,20 +1809,6 @@ public class TelegyouLookFragment extends TelegyouPage {
         bgs.addView(grid(c, 4, TelegyouTheme.BGS.length, true));
         list.addView(bgs);
         list.addView(TelegyouUi.note(c, "«Стекло» делает карточки полупрозрачными, а фон живым: цветные пятна медленно плывут и переливаются."));
-
-        // ---- иконка приложения
-        list.addView(TelegyouUi.section(c, "Иконка приложения"));
-        LinearLayout iconCard = TelegyouUi.card(c);
-        iconCard.addView(TelegyouUi.arrowRow(c, "Сменить иконку",
-                TelegyouIconFragment.name(TelegyouIconFragment.currentIndex(c)),
-                new TelegyouUi.OnClick() {
-            @Override
-            public void run() {
-                presentFragment(new TelegyouIconFragment());
-            }
-        }));
-        list.addView(iconCard);
-        list.addView(TelegyouUi.note(c, "Выбор из 11 иконок. После сохранения значок на рабочем столе сменится через несколько секунд."));
     }
 }
 

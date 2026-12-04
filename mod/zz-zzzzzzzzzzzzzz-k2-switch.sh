@@ -1,6 +1,9 @@
 #!/bin/bash
 # Telegyou: переключатель дизайна (мой M3 Expressive / дизайн разработчика Black-look).
 set -e
+A="TMessagesProj/src/main/assets/telegyou"
+mkdir -p "$A"
+cp mod/telegyou-expressive.attheme "$A/expressive.attheme"
 python3 - <<'PY'
 import sys
 sys.path.insert(0, "mod")
