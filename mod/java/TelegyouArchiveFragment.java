@@ -29,9 +29,7 @@ public class TelegyouArchiveFragment extends TelegyouPage {
     }
 
     private void add(LinearLayout list, View v, int topDp) {
-        LinearLayout.LayoutParams p = TelegyouUi.matchWrap();
-        p.topMargin = TelegyouUi.dp(topDp);
-        list.addView(v, p);
+        TelegyouKit.add(list, v, topDp);
     }
 
     private static String mediaLabel(String kind) {
@@ -67,10 +65,12 @@ public class TelegyouArchiveFragment extends TelegyouPage {
     }
 
     private View chip(Context c, String id, String label, boolean on) {
-        TextView t = TelegyouUi.text(c, label, 15, on ? TelegyouTheme.onAccent() : Color.WHITE, true);
+        TextView t = TelegyouUi.text(c, label, 13.5f, on ? TelegyouTheme.onAccent() : Color.WHITE, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(TelegyouUi.dp(16), TelegyouUi.dp(11), TelegyouUi.dp(16), TelegyouUi.dp(11));
-        t.setBackground(on ? TelegyouUi.accentGrad(20) : TelegyouUi.round(0x1AFFFFFF, 20));
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(TelegyouUi.dp(4), TelegyouUi.dp(12), TelegyouUi.dp(4), TelegyouUi.dp(12));
+        t.setBackground(on ? TelegyouUi.accentGrad(18) : TelegyouUi.round(0x00000000, 18));
         final String fid = id;
         t.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -82,6 +82,17 @@ public class TelegyouArchiveFragment extends TelegyouPage {
         });
         TelegyouUi.press(t);
         return t;
+    }
+
+    private View stat(Context c, int value, String label) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.addView(TelegyouUi.text(c, String.valueOf(value), 26, Color.WHITE, true), TelegyouKit.wrap());
+        TextView l = TelegyouUi.text(c, label, 12.5f, 0x99FFFFFF, false);
+        l.setPadding(0, TelegyouUi.dp(5), 0, 0);
+        box.addView(l, TelegyouKit.wrap());
+        return box;
     }
 
     private static int activeAccounts() {
@@ -110,20 +121,33 @@ public class TelegyouArchiveFragment extends TelegyouPage {
             add(list, TelegyouUi.note(c, "Загрузка..."), 4);
             return;
         }
-        add(list, TelegyouUi.note(c, "Здесь хранится копия всего, что удалили или изменили собеседники: текст и уже скачанные фото, видео, голосовые и кружки. Копия не пропадает, даже если очистить кэш Telegyou. Нажми на запись, чтобы открыть чат."), 4);
+        // сводка
+        int edited = 0, media = 0;
+        for (JSONObject o : items) {
+            if (o.optInt("edited", 0) != 0) {
+                edited++;
+            }
+            if (o.optString("media").length() > 0) {
+                media++;
+            }
+        }
+        LinearLayout stats = TelegyouUi.card(c);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.setPadding(TelegyouUi.dp(8), TelegyouUi.dp(18), TelegyouUi.dp(8), TelegyouUi.dp(18));
+        LinearLayout.LayoutParams third = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        stats.addView(stat(c, items.size() - edited, "Удалённые"), third);
+        stats.addView(stat(c, edited, "Изменённые"), new LinearLayout.LayoutParams(third));
+        stats.addView(stat(c, media, "С файлами"), new LinearLayout.LayoutParams(third));
+        add(list, stats, 0);
 
         // фильтры
-        LinearLayout chips = new LinearLayout(c);
+        LinearLayout chips = TelegyouUi.card(c);
         chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setPadding(TelegyouUi.dp(4), TelegyouUi.dp(4), TelegyouUi.dp(4), TelegyouUi.dp(4));
-        for (String[] ch : new String[][]{{"all", "Все"}, {"photo", "Фото"}, {"text", "Текст"}, {"edited", "Изменённые"}}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = TelegyouUi.dp(6);
-            chips.addView(chip(c, ch[0], ch[1], filter.equals(ch[0])), lp);
+        chips.setPadding(TelegyouUi.dp(5), TelegyouUi.dp(5), TelegyouUi.dp(5), TelegyouUi.dp(5));
+        for (String[] ch : new String[][]{{"all", "Все"}, {"photo", "Фото"}, {"text", "Текст"}, {"edited", "Правки"}}) {
+            chips.addView(chip(c, ch[0], ch[1], filter.equals(ch[0])), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        LinearLayout cardFilters = TelegyouUi.card(c);
-        cardFilters.addView(chips);
-        add(list, cardFilters, 8);
+        add(list, chips, 12);
 
         ArrayList<JSONObject> shown = new ArrayList<>();
         for (JSONObject o : items) {
@@ -132,73 +156,107 @@ public class TelegyouArchiveFragment extends TelegyouPage {
             }
         }
         if (shown.isEmpty()) {
-            add(list, TelegyouUi.note(c, "По этому фильтру пусто."), 14);
-            return;
+            add(list, TelegyouKit.empty(c, TelegyouUi.ARCHIVE, items.isEmpty() ? "Архив пуст" : "Здесь пусто",
+                    items.isEmpty() ? "Сюда попадёт копия того, что удалят или изменят собеседники: текст и уже скачанные фото, видео и голосовые." : "По этому фильтру записей нет."), 16);
+        } else {
+            add(list, TelegyouUi.note(c, "Нажми на запись, чтобы открыть чат. Смахни влево, чтобы удалить."), 12);
         }
-        LinearLayout card = TelegyouUi.card(c);
         boolean multi = activeAccounts() > 1;
         for (int i = 0; i < shown.size(); i++) {
             final JSONObject o = shown.get(i);
-            if (i > 0) {
-                card.addView(TelegyouUi.divider(c));
-            }
-            LinearLayout row = new LinearLayout(c);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(TelegyouUi.dp(20), TelegyouUi.dp(12), TelegyouUi.dp(18), TelegyouUi.dp(12));
+            LinearLayout row = TelegyouUi.card(c);
+            row.setPadding(TelegyouUi.dp(14), TelegyouUi.dp(14), TelegyouUi.dp(16), TelegyouUi.dp(14));
             String who = o.optString("from_name");
             String chat = o.optString("chat_name");
-            String head = who.length() > 0 ? who : "?";
-            if (chat.length() > 0 && !chat.equals(who)) {
-                head += "  ·  " + chat;
+            String name = who.length() > 0 ? who : (chat.length() > 0 ? chat : "?");
+
+            LinearLayout head = new LinearLayout(c);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(TelegyouKit.letter(c, name, o.optLong("dialog")), new LinearLayout.LayoutParams(TelegyouUi.dp(40), TelegyouUi.dp(40)));
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView n = TelegyouUi.text(c, name, 15.5f, Color.WHITE, true);
+            n.setSingleLine(true);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(n);
+            String sub = "";
+            try {
+                sub = LocaleController.formatDateTime(o.optLong("date"), true);
+            } catch (Throwable ignored) {
             }
-            if (multi) {
-                String acc = o.optString("acc_name");
-                if (acc.length() == 0) {
-                    acc = "аккаунт " + o.optInt("acc");
-                }
-                head += "  ·  сохранено с " + acc;
+            if (chat.length() > 0 && !chat.equals(name)) {
+                sub = chat + "  ·  " + sub;
             }
-            row.addView(TelegyouUi.text(c, head, 15, Color.WHITE, true));
+            if (multi && o.optString("acc_name").length() > 0) {
+                sub += "  ·  " + o.optString("acc_name");
+            }
+            TextView d = TelegyouUi.text(c, sub, 12, 0x88FFFFFF, false);
+            d.setSingleLine(true);
+            d.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            d.setPadding(0, TelegyouUi.dp(5), 0, 0);
+            col.addView(d);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cp.leftMargin = TelegyouUi.dp(12);
+            head.addView(col, cp);
+            boolean isEdit = o.optInt("edited", 0) != 0;
+            TextView tag = TelegyouUi.text(c, isEdit ? "Изменено" : "Удалено", 11.5f, Color.WHITE, true);
+            tag.setPadding(TelegyouUi.dp(10), TelegyouUi.dp(6), TelegyouUi.dp(10), TelegyouUi.dp(6));
+            tag.setBackground(TelegyouUi.round(isEdit ? 0x663D8BFF : 0x66E53935, 12));
+            LinearLayout.LayoutParams gp = TelegyouKit.wrap();
+            gp.leftMargin = TelegyouUi.dp(8);
+            head.addView(tag, gp);
+            row.addView(head, TelegyouUi.matchWrap());
+
             String body = o.optString("text");
-            String media = mediaLabel(o.optString("media"));
-            if (o.optInt("edited", 0) != 0) {
-                body = "[изменено] " + body;
-            }
-            if (media.length() > 0) {
-                body = "[" + media + (o.has("file") ? ", сохранено" : "") + "] " + body;
+            String label = mediaLabel(o.optString("media"));
+            if (label.length() > 0) {
+                body = "[" + org.telegram.messenger.TelegyouLang.t(label) + "] " + body;
             }
             if (body.length() > 400) {
                 body = body.substring(0, 400) + "...";
             }
-            TextView t = TelegyouUi.text(c, body, 14, 0xDDFFFFFF, false);
-            t.setPadding(0, TelegyouUi.dp(5), 0, 0);
-            row.addView(t);
-            String date = "";
-            try {
-                date = LocaleController.formatDateTime(o.optLong("date"), true);
-            } catch (Throwable ignored) {
+            if (body.trim().length() > 0) {
+                TextView t = TelegyouUi.text(c, "", 15, 0xEEFFFFFF, false);
+                t.setText(body);
+                t.setLineSpacing(0, 1.12f);
+                t.setPadding(TelegyouUi.dp(2), TelegyouUi.dp(12), 0, 0);
+                row.addView(t, TelegyouUi.matchWrap());
             }
-            TextView d = TelegyouUi.text(c, date, 12, 0x88FFFFFF, false);
-            d.setPadding(0, TelegyouUi.dp(5), 0, 0);
-            row.addView(d);
             row.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     openChat(o);
                 }
             });
-            TelegyouUi.press(row);
-            card.addView(row, TelegyouUi.matchWrap());
+            TelegyouKit.swipe(row, new Runnable() {
+                @Override
+                public void run() {
+                    removeItem(o);
+                }
+            });
+            add(list, row, 10);
         }
-        add(list, card, 12);
-        LinearLayout danger = TelegyouUi.card(c);
-        danger.addView(TelegyouUi.arrowRow(c, "Очистить архив", String.valueOf(items.size()), new TelegyouUi.OnClick() {
+        if (!items.isEmpty()) {
+            add(list, deleteAllButton(c), 18);
+        }
+    }
+
+    private View deleteAllButton(Context c) {
+        return TelegyouKit.button(c, org.telegram.messenger.TelegyouLang.t("Удалить всё") + " (" + items.size() + ")", true, new TelegyouUi.OnClick() {
             @Override
             public void run() {
                 askClear();
             }
-        }), TelegyouUi.matchWrap());
-        add(list, danger, 16);
+        });
+    }
+
+    private void removeItem(final JSONObject o) {
+        if (items == null || !items.remove(o)) {
+            return;
+        }
+        rebuild();
+        Utilities.globalQueue.postRunnable(() -> TelegyouDeletedArchive.remove(TelegyouDeletedArchive.id(o)));
     }
 
     private void openChat(JSONObject o) {
@@ -222,9 +280,9 @@ public class TelegyouArchiveFragment extends TelegyouPage {
     private void askClear() {
         try {
             org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
-            b.setTitle("Очистить архив?");
+            b.setTitle("Удалить всё из архива?");
             b.setMessage("Копии удалённых и изменённых сообщений и файлов будут стёрты. Пометки в чатах останутся.");
-            b.setPositiveButton("Очистить", new org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener() {
+            b.setPositiveButton("Удалить всё", new org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener() {
                 @Override
                 public void onClick(org.telegram.ui.ActionBar.AlertDialog dialog, int which) {
                     TelegyouDeletedArchive.clear();

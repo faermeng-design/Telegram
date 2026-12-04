@@ -72,4 +72,38 @@ public class TelegyouDesignSwitch {
         } catch (Throwable ignored) {
         }
     }
+
+    private static final int BLACK_VERSION = 2;
+
+    /** Если стоит старая тема Telegyou Black — один раз заменить её новой (в старой не хватало цветов). */
+    public static boolean refreshBlack() {
+        try {
+            android.content.SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("telegyou_black", Context.MODE_PRIVATE);
+            if (p.getInt("version", 0) >= BLACK_VERSION) {
+                return false;
+            }
+            Theme.ThemeInfo cur = Theme.getCurrentTheme();
+            if (cur == null || cur.name == null || !cur.name.startsWith("Telegyou Black")) {
+                p.edit().putInt("version", BLACK_VERSION).apply();
+                return false;
+            }
+            File file = new File(ApplicationLoader.getFilesDirFixed(), "telegyou-black-source.attheme");
+            try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("telegyou/black.attheme");
+                 FileOutputStream out = new FileOutputStream(file)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+            }
+            if (Theme.applyThemeFile(file, "Telegyou Black", null, false) == null) {
+                return false;
+            }
+            p.edit().putInt("version", BLACK_VERSION).apply();
+            return true;
+        } catch (Throwable t) {
+            org.telegram.messenger.FileLog.e(t);
+            return false;
+        }
+    }
 }
