@@ -16,6 +16,7 @@ import android.widget.Toast;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
+import org.telegram.messenger.TelegyouBannerNet;
 import org.telegram.messenger.TelegyouLang;
 import org.telegram.messenger.TelegyouProfileBanner;
 import org.telegram.messenger.Utilities;
@@ -24,6 +25,7 @@ import org.telegram.messenger.Utilities;
 public class TelegyouBannerFragment extends TelegyouPage {
 
     private static final int PICK = 7741;
+    private boolean busy;
 
     @Override
     protected String pageTitle() {
@@ -65,16 +67,79 @@ public class TelegyouBannerFragment extends TelegyouPage {
                 }
             }
         }), 16);
+        final boolean published = TelegyouBannerNet.published(currentAccount);
+        if (b != null) {
+            TelegyouKit.add(list, TelegyouKit.button(c, busy ? "Подожди…" : published ? "Обновить для других" : "Показать другим", false, new TelegyouUi.OnClick() {
+                @Override
+                public void run() {
+                    TelegyouKit.confirm(TelegyouBannerFragment.this, "Показать баннер другим?",
+                            "Фото загрузится на сервер Telegyou. Его увидят все пользователи Telegyou, которые откроют твой профиль. Бот сервера получит твоё имя, юзернейм и ID.",
+                            "Опубликовать", new Runnable() {
+                        @Override
+                        public void run() {
+                            sync(true, false);
+                        }
+                    });
+                }
+            }), 10);
+        }
+        if (published) {
+            TelegyouKit.add(list, TelegyouKit.button(c, "Скрыть от других", true, new TelegyouUi.OnClick() {
+                @Override
+                public void run() {
+                    sync(false, false);
+                }
+            }), 10);
+        }
         if (b != null) {
             TelegyouKit.add(list, TelegyouKit.button(c, "Убрать баннер", true, new TelegyouUi.OnClick() {
                 @Override
                 public void run() {
-                    TelegyouProfileBanner.remove();
-                    rebuild();
+                    if (TelegyouBannerNet.published(currentAccount)) {
+                        sync(false, true);
+                    } else {
+                        TelegyouProfileBanner.remove();
+                        rebuild();
+                    }
                 }
             }), 10);
         }
-        TelegyouKit.add(list, TelegyouUi.note(c, "Баннер появится в шапке твоего профиля. Он хранится на этом телефоне и виден только тебе: другие люди в Telegram его не увидят."), 14);
+        TelegyouKit.add(list, TelegyouUi.note(c, published
+                ? "Твой баннер опубликован: его видят пользователи Telegyou. В обычном Telegram его не видно."
+                : "Пока баннер виден только тебе. Нажми «Показать другим», чтобы его увидели пользователи Telegyou. В обычном Telegram его не видно."), 14);
+        LinearLayout others = TelegyouUi.card(c);
+        others.addView(new TelegyouUi.SwitchRow(c, TelegyouLang.t("Баннеры других людей"),
+                TelegyouLang.t("При открытии профиля мод спрашивает у сервера его баннер"),
+                TelegyouBannerNet.showOthers(), new TelegyouUi.OnBool() {
+            @Override
+            public void on(boolean v) {
+                TelegyouBannerNet.setShowOthers(v);
+            }
+        }));
+        TelegyouKit.add(list, others, 14);
+    }
+
+    private void sync(final boolean publish, final boolean removeLocal) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        rebuild();
+        Utilities.Callback<String> done = error -> {
+            busy = false;
+            if (error == null && removeLocal) {
+                TelegyouProfileBanner.remove();
+            }
+            if (getParentActivity() != null) {
+                Toast.makeText(getParentActivity(), TelegyouLang.t(error != null ? error : publish ? "Готово, баннер опубликован" : "Баннер убран с сервера"), Toast.LENGTH_LONG).show();
+                rebuild();
+            }
+        };
+        if (publish) {
+            TelegyouBannerNet.publish(currentAccount, done);
+        } else {
+            TelegyouBannerNet.unpublish(currentAccount, done);
+        }
     }
 
     @Override

@@ -10,7 +10,7 @@ import android.graphics.RectF;
 import java.io.File;
 import java.io.FileOutputStream;
 
-/** Telegyou: баннер своего профиля. Хранится на телефоне, виден только владельцу. */
+/** Telegyou: баннер своего профиля (копия на телефоне) и отрисовка баннеров. */
 public class TelegyouProfileBanner {
 
     private static Bitmap cache;
@@ -71,7 +71,10 @@ public class TelegyouProfileBanner {
 
     /** Рисует баннер в шапке профиля; fade 0..1 — насколько он уже скрыт под медиа. */
     public static void draw(Canvas canvas, int width, int height, float fade) {
-        Bitmap b = get();
+        drawBitmap(canvas, get(), width, height, fade);
+    }
+
+    public static void drawBitmap(Canvas canvas, Bitmap b, int width, int height, float fade) {
         if (b == null || width <= 0 || height <= 0) {
             return;
         }
