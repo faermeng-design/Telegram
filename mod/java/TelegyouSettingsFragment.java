@@ -19,9 +19,6 @@ public class TelegyouSettingsFragment extends TelegyouPage {
     private static final String CHANNEL = "https://t.me/telegyoumod";
     private static final String[] GHOST_KEYS = {"no_online", "no_typing", "no_stories", "no_read"};
 
-    private int taps = 0;
-    private long lastTap = 0;
-
     @Override
     protected String pageTitle() {
         return null;
@@ -98,19 +95,6 @@ public class TelegyouSettingsFragment extends TelegyouPage {
 
         TextView ver = TelegyouUi.text(c, TelegyouTheme.VERSION, 16, 0xA0FFFFFF, false);
         ver.setPadding(TelegyouUi.dp(18), TelegyouUi.dp(8), TelegyouUi.dp(18), TelegyouUi.dp(8));
-        ver.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                long now = System.currentTimeMillis();
-                taps = (now - lastTap < 1400) ? taps + 1 : 1;
-                lastTap = now;
-                TelegyouUi.tick(v);
-                if (taps >= 5) {
-                    taps = 0;
-                    presentFragment(new TelegyouAdminFragment());
-                }
-            }
-        });
         hero.addView(ver, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         list.addView(hero, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

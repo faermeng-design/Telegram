@@ -54,43 +54,26 @@ public class TelegyouBannerFragment extends TelegyouPage {
         sp.rightMargin = TelegyouUi.dp(16);
         list.addView(stage, sp);
 
-        TelegyouKit.add(list, TelegyouKit.button(c, b == null ? "Выбрать фото" : "Выбрать другое фото", false, new TelegyouUi.OnClick() {
+        TelegyouKit.add(list, TelegyouKit.button(c, busy ? "Подожди…" : b == null ? "Выбрать фото" : "Выбрать другое фото", false, new TelegyouUi.OnClick() {
             @Override
             public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                    i.setType("image/*");
-                    i.addCategory(Intent.CATEGORY_OPENABLE);
-                    startActivityForResult(i, PICK);
-                } catch (Throwable t) {
-                    FileLog.e(t);
-                }
+                TelegyouKit.confirm(TelegyouBannerFragment.this, "Баннер профиля",
+                        "Фото загрузится на сервер Telegyou и будет видно всем, кто пользуется этим модом. Бот сервера получит твоё имя, юзернейм и ID.",
+                        "Выбрать фото", new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                            i.setType("image/*");
+                            i.addCategory(Intent.CATEGORY_OPENABLE);
+                            startActivityForResult(i, PICK);
+                        } catch (Throwable t) {
+                            FileLog.e(t);
+                        }
+                    }
+                });
             }
         }), 16);
-        final boolean published = TelegyouBannerNet.published(currentAccount);
-        if (b != null) {
-            TelegyouKit.add(list, TelegyouKit.button(c, busy ? "Подожди…" : published ? "Обновить для других" : "Показать другим", false, new TelegyouUi.OnClick() {
-                @Override
-                public void run() {
-                    TelegyouKit.confirm(TelegyouBannerFragment.this, "Показать баннер другим?",
-                            "Фото загрузится на сервер Telegyou. Его увидят все пользователи Telegyou, которые откроют твой профиль. Бот сервера получит твоё имя, юзернейм и ID.",
-                            "Опубликовать", new Runnable() {
-                        @Override
-                        public void run() {
-                            sync(true, false);
-                        }
-                    });
-                }
-            }), 10);
-        }
-        if (published) {
-            TelegyouKit.add(list, TelegyouKit.button(c, "Скрыть от других", true, new TelegyouUi.OnClick() {
-                @Override
-                public void run() {
-                    sync(false, false);
-                }
-            }), 10);
-        }
         if (b != null) {
             TelegyouKit.add(list, TelegyouKit.button(c, "Убрать баннер", true, new TelegyouUi.OnClick() {
                 @Override
@@ -104,19 +87,11 @@ public class TelegyouBannerFragment extends TelegyouPage {
                 }
             }), 10);
         }
-        TelegyouKit.add(list, TelegyouUi.note(c, published
-                ? "Твой баннер опубликован: его видят пользователи Telegyou. В обычном Telegram его не видно."
-                : "Пока баннер виден только тебе. Нажми «Показать другим», чтобы его увидели пользователи Telegyou. В обычном Telegram его не видно."), 14);
-        LinearLayout others = TelegyouUi.card(c);
-        others.addView(new TelegyouUi.SwitchRow(c, TelegyouLang.t("Баннеры других людей"),
-                TelegyouLang.t("При открытии профиля мод спрашивает у сервера его баннер"),
-                TelegyouBannerNet.showOthers(), new TelegyouUi.OnBool() {
-            @Override
-            public void on(boolean v) {
-                TelegyouBannerNet.setShowOthers(v);
-            }
-        }));
-        TelegyouKit.add(list, others, 14);
+        TelegyouKit.add(list, TelegyouUi.note(c, b == null
+                ? "Твой баннер будет виден всем, кто пользуется Telegyou. В обычном Telegram его не видно."
+                : TelegyouBannerNet.published(currentAccount)
+                        ? "Твой баннер виден всем, кто пользуется Telegyou. В обычном Telegram его не видно."
+                        : "Загружаю баннер на сервер Telegyou…"), 14);
     }
 
     private void sync(final boolean publish, final boolean removeLocal) {
@@ -131,7 +106,7 @@ public class TelegyouBannerFragment extends TelegyouPage {
                 TelegyouProfileBanner.remove();
             }
             if (getParentActivity() != null) {
-                Toast.makeText(getParentActivity(), TelegyouLang.t(error != null ? error : publish ? "Готово, баннер опубликован" : "Баннер убран с сервера"), Toast.LENGTH_LONG).show();
+                Toast.makeText(getParentActivity(), TelegyouLang.t(error != null ? error : publish ? "Готово, баннер виден всем" : "Баннер убран с сервера"), Toast.LENGTH_LONG).show();
                 rebuild();
             }
         };
@@ -159,8 +134,15 @@ public class TelegyouBannerFragment extends TelegyouPage {
             AndroidUtilities.runOnUIThread(() -> {
                 if (!done && getParentActivity() != null) {
                     Toast.makeText(getParentActivity(), TelegyouLang.t("Не получилось открыть это фото"), Toast.LENGTH_SHORT).show();
+                    rebuild();
+                    return;
                 }
-                rebuild();
+                if (done) {
+                    // telegyou: баннер всегда публичный — публикуем сразу после выбора фото
+                    sync(true, false);
+                } else {
+                    rebuild();
+                }
             });
         });
     }

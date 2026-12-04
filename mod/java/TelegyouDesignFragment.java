@@ -9,7 +9,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.telegram.messenger.TelegyouDesignSwitch;
-import org.telegram.messenger.TelegyouExpressive;
 import org.telegram.messenger.TelegyouLang;
 import org.telegram.messenger.TelegyouTheme;
 
@@ -76,30 +75,6 @@ public class TelegyouDesignFragment extends TelegyouPage {
                 TelegyouUi.FIRE, !ex));
         list.addView(card);
         list.addView(TelegyouUi.note(c, TelegyouLang.t("Выбранный дизайн применяется по всей приложению. Настройки мода и меню плагинов всегда остаются в стиле Telegyou.")));
-
-        list.addView(TelegyouUi.section(c, TelegyouLang.t("Мой дизайн")));
-        LinearLayout card2 = TelegyouUi.card(c);
-        card2.addView(new TelegyouUi.SwitchRow(c, TelegyouLang.t("Дизайн Telegyou"),
-                TelegyouLang.t("Карточки в списке чатов и цвет поля ввода"),
-                TelegyouExpressive.design(), new TelegyouUi.OnBool() {
-            @Override
-            public void on(boolean v) {
-                TelegyouExpressive.setDesign(v);
-                rebuild();
-            }
-        }));
-        if (TelegyouExpressive.design()) {
-            card2.addView(TelegyouUi.divider(c));
-            card2.addView(new TelegyouUi.SwitchRow(c, TelegyouLang.t("Карточки в списке чатов"),
-                    TelegyouLang.t("Скруглённые карточки в стиле Material 3 Expressive"),
-                    TelegyouExpressive.cards(), new TelegyouUi.OnBool() {
-                @Override
-                public void on(boolean v) {
-                    TelegyouExpressive.setCards(v);
-                }
-            }));
-        }
-        list.addView(card2);
     }
 
     /** Страница «Расшифровка»: спрашивать / Telegram / Telegyou. */

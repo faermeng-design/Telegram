@@ -39,12 +39,9 @@ public class TelegyouBannerNet {
         return ApplicationLoader.applicationContext.getSharedPreferences("telegyou_banner", 0);
     }
 
+    /** Баннеры других людей видны всем, у кого стоит мод, без возможности выключить. */
     public static boolean showOthers() {
-        return prefs().getBoolean("others", true);
-    }
-
-    public static void setShowOthers(boolean v) {
-        prefs().edit().putBoolean("others", v).apply();
+        return true;
     }
 
     public static boolean published(int account) {
@@ -61,7 +58,7 @@ public class TelegyouBannerNet {
             TelegyouProfileBanner.draw(canvas, width, height, fade);
             return;
         }
-        if (userId <= 0 || !showOthers()) {
+        if (userId <= 0) {
             return;
         }
         Entry e = CACHE.get(userId);

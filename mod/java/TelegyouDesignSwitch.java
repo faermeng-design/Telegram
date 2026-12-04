@@ -47,29 +47,33 @@ public class TelegyouDesignSwitch {
     /** Растёт при смене дизайна, чтобы страницы перерисовывались. */
     public static int version = 0;
 
-    /** Применить выбранный дизайн. Для look — тему Telegyou Black, для expressive — отключить автоночь. */
+    /** Применить выбранный дизайн: для look — тему Telegyou Black, для expressive — тему Telegyou Expressive. */
     public static void apply() {
         try {
             if (look()) {
-                File file = new File(ApplicationLoader.getFilesDirFixed(), "telegyou-black-source.attheme");
-                try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("telegyou/black.attheme");
-                     FileOutputStream out = new FileOutputStream(file)) {
-                    byte[] buf = new byte[8192];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                    }
-                }
-                Theme.ThemeInfo info = Theme.applyThemeFile(file, "Telegyou Black", null, false);
-                if (info != null) {
-                    ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE)
-                            .edit().putString("lastDayTheme", info.getKey()).apply();
-                    Theme.turnOffAutoNight(null);
-                }
+                applyAsset("black.attheme", "telegyou-black-source.attheme", "Telegyou Black");
             } else {
-                Theme.turnOffAutoNight(null);
+                applyAsset("expressive.attheme", "telegyou-expressive-source.attheme", "Telegyou Expressive");
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyAsset(String asset, String fileName, String themeName) throws Exception {
+        File file = new File(ApplicationLoader.getFilesDirFixed(), fileName);
+        try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("telegyou/" + asset);
+             FileOutputStream out = new FileOutputStream(file)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        }
+        Theme.ThemeInfo info = Theme.applyThemeFile(file, themeName, null, false);
+        if (info != null) {
+            ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE)
+                    .edit().putString("lastDayTheme", info.getKey()).apply();
+            Theme.turnOffAutoNight(null);
         }
     }
 

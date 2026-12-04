@@ -190,19 +190,27 @@ public class TelegyouLanguageFragment extends TelegyouPage {
         });
     }
 
+    private static volatile int telegramApplyRun = 0;
+
     /** Перевод самого Telegram — из его официальных и пользовательских языковых пакетов. */
     private void applyTelegram(String code) {
+        final int applyId = ++telegramApplyRun;
         String ask = code.equals("zh-CN") ? "zh-hans-raw" : code.equals("zh-TW") ? "zh-hant-raw" : code.equals("pt") ? "pt-br" : code.equals("no") ? "nb" : code;
         TLRPC.TL_langpack_getLanguage req = new TLRPC.TL_langpack_getLanguage();
         req.lang_pack = "android";
         req.lang_code = ask;
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (!code.equals(TelegyouTranslate.code())) {
+            if (applyId != telegramApplyRun) {
                 return;
             }
             if (!(response instanceof TLRPC.TL_langPackLanguage) || ((TLRPC.TL_langPackLanguage) response).strings_count == 0) {
                 if (getParentActivity() != null) {
-                    android.widget.Toast.makeText(getParentActivity(), TelegyouLang.t("У Telegram нет готового пакета для этого языка: переведены только разделы мода"), android.widget.Toast.LENGTH_LONG).show();
+                    android.widget.Toast.makeText(getParentActivity(), TelegyouLang.t("У Telegram нет готового пакета для этого языка: экраны Telegram показаны на английском, разделы мода переведены полностью"), android.widget.Toast.LENGTH_LONG).show();
+                }
+                // telegyou: нет официального пакета — переключаем хотя бы родной Telegram на английский,
+                // чтобы интерфейс не оставался в случайном старом языке, пока разделы мода уже переведены.
+                if (!"en".equals(code)) {
+                    applyTelegram("en");
                 }
                 return;
             }

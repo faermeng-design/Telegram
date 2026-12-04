@@ -15,6 +15,9 @@ public class TelegyouTranslate {
     private static volatile String code;
     private static volatile int run;
 
+    /** Растёт при смене языка и по мере прихода перевода — страницы мода перестраиваются. */
+    public static volatile int version = 0;
+
     public interface Progress {
         void step(int done, int total);
 
@@ -42,6 +45,7 @@ public class TelegyouTranslate {
     public static void setCode(String c) {
         code = c;
         run++;
+        version++;
         prefs("telegyou_lang").edit().putString("code", c).apply();
     }
 
@@ -109,6 +113,7 @@ public class TelegyouTranslate {
                     e.putString(key, head + v.trim() + tail);
                 }
                 e.apply();
+                version++;
                 cb.step(to, list.size());
                 AndroidUtilities.runOnUIThread(() -> next(account, c, list, to, id, 0, cb), 600);
                 return;
