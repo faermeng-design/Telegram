@@ -188,7 +188,7 @@ public class TelegyouPluginsFragment extends TelegyouPage {
             }
         }
 
-        add(list, TelegyouUi.note(c, "Ставь плагины только от тех, кому доверяешь: плагин работает внутри приложения и видит твои чаты. Установить плагин можно и прямо из чата — просто нажми на файл .plugin. Перехват методов (Xposed) пока не поддерживается, такие плагины могут работать не полностью."), 18);
+        add(list, TelegyouUi.note(c, "Ставь плагины только от тех, кому доверяешь: плагин видит твои чаты. Файл .plugin можно установить и прямо из чата."), 18);
 
         LinearLayout credit = TelegyouUi.card(c);
         credit.addView(TelegyouUi.arrowRow(c, "Плагины — функция exteraGram", "exteraSquad", new TelegyouUi.OnClick() {
@@ -198,7 +198,7 @@ public class TelegyouPluginsFragment extends TelegyouPage {
             }
         }), TelegyouUi.matchWrap());
         add(list, credit, 12);
-        add(list, TelegyouUi.note(c, "Код системы плагинов взят из exteraGram (GPL-3.0). Telegyou распространяется под той же лицензией с открытым кодом."), 6);
+        add(list, TelegyouUi.note(c, "Система плагинов — из exteraGram, GPL-3.0."), 6);
     }
 
     private final java.util.HashSet<String> expanded = new java.util.HashSet<>();
