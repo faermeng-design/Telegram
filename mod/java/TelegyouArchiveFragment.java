@@ -140,6 +140,10 @@ public class TelegyouArchiveFragment extends TelegyouPage {
         stats.addView(stat(c, media, "С файлами"), new LinearLayout.LayoutParams(third));
         add(list, stats, 0);
 
+        if (!items.isEmpty()) {
+            add(list, deleteAllButton(c), 12);
+        }
+
         // фильтры
         LinearLayout chips = TelegyouUi.card(c);
         chips.setOrientation(LinearLayout.HORIZONTAL);
@@ -236,9 +240,6 @@ public class TelegyouArchiveFragment extends TelegyouPage {
                 }
             });
             add(list, row, 10);
-        }
-        if (!items.isEmpty()) {
-            add(list, deleteAllButton(c), 18);
         }
     }
 

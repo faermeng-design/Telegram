@@ -129,7 +129,7 @@ public class TelegyouIconFragment extends TelegyouPage {
         TextView s = new TextView(c);
         s.setTextSize(14);
         s.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
-        s.setText(TelegyouLang.t("Нажмите, чтобы выбрать из 10 иконок"));
+        s.setText(TelegyouLang.t("Нажмите, чтобы выбрать из " + TelegyouIcons.LIST.length + " иконок"));
         texts.addView(s);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
         tl.leftMargin = AndroidUtilities.dp(90);

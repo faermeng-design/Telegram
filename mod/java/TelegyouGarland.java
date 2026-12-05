@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -44,6 +45,33 @@ public class TelegyouGarland extends View {
 
     public static final int EDGE_TOP = 0;
     public static final int EDGE_BOTTOM = 1;
+
+    private static volatile Boolean enabled;
+
+    private static SharedPreferences prefs() {
+        return org.telegram.messenger.ApplicationLoader.applicationContext.getSharedPreferences("telegyou_newyear", Context.MODE_PRIVATE);
+    }
+
+    public static boolean isOn() {
+        Boolean e = enabled;
+        if (e == null) {
+            try {
+                e = prefs().getBoolean("garland", true);
+            } catch (Throwable t) {
+                e = true;
+            }
+            enabled = e;
+        }
+        return e;
+    }
+
+    public static void setOn(boolean on) {
+        enabled = on;
+        try {
+            prefs().edit().putBoolean("garland", on).apply();
+        } catch (Throwable ignored) {
+        }
+    }
 
     // ---------- общий рисовальщик ----------
 
@@ -188,6 +216,10 @@ public class TelegyouGarland extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        if (!isOn()) {
+            postInvalidateDelayed(1000);
+            return;
+        }
         View tv = target;
         if (tv == null || tv.getVisibility() != VISIBLE || tv.getAlpha() < 0.05f || tv.getWidth() == 0) {
             postInvalidateDelayed(300);
@@ -271,6 +303,10 @@ public class TelegyouGarland extends View {
 
         @Override
         public void draw(Canvas c) {
+            if (!isOn()) {
+                scheduleSelf(tick, SystemClock.uptimeMillis() + 1000);
+                return;
+            }
             float W = getBounds().width(), H = getBounds().height();
             if (W <= 0 || H <= 0) {
                 return;

@@ -62,19 +62,22 @@ public class TelegyouDesignFragment extends TelegyouPage {
     @Override
     protected void build(Context c, LinearLayout list) {
         list.addView(TelegyouUi.section(c, TelegyouLang.t("Дизайн интерфейса")));
-        LinearLayout card = TelegyouUi.card(c);
         boolean ex = TelegyouDesignSwitch.expressive();
-        card.addView(designOption(c, TelegyouDesignSwitch.EXPRESSIVE,
+        View optA = designOption(c, TelegyouDesignSwitch.EXPRESSIVE,
                 TelegyouLang.t("Мой дизайн"),
-                TelegyouLang.t("Material 3 Expressive: карточки, нижняя панель и цвет поля ввода"),
-                TelegyouUi.STAR, ex));
-        card.addView(TelegyouUi.divider(c));
-        card.addView(designOption(c, TelegyouDesignSwitch.LOOK,
+                TelegyouLang.t("Material 3 Expressive: карточки, панель, поле ввода"),
+                TelegyouUi.STAR, ex);
+        list.addView(optA, TelegyouUi.matchWrap());
+        View optB = designOption(c, TelegyouDesignSwitch.LOOK,
                 "Glassmorphism",
                 TelegyouLang.t("Чёрное стекло, тема Black, перетаскиваемый пузырь"),
-                TelegyouUi.FIRE, !ex));
-        list.addView(card);
-        list.addView(TelegyouUi.note(c, TelegyouLang.t("Выбранный дизайн применяется по всей приложению. Настройки мода и меню плагинов всегда остаются в стиле Telegyou.")));
+                TelegyouUi.FIRE, !ex);
+        LinearLayout.LayoutParams bp = TelegyouUi.matchWrap();
+        bp.topMargin = TelegyouUi.dp(10);
+        list.addView(optB, bp);
+        LinearLayout.LayoutParams np = TelegyouUi.matchWrap();
+        np.topMargin = TelegyouUi.dp(14);
+        list.addView(TelegyouUi.note(c, TelegyouLang.t("Выбранный дизайн действует во всём приложении. Настройки мода и плагины всегда в стиле Telegyou.")), np);
     }
 
     /** Страница «Расшифровка»: спрашивать / Telegram / Telegyou. */
