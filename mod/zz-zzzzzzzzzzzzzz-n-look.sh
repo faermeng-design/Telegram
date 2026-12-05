@@ -97,8 +97,6 @@ function goBack() {
     s = patch(s, "onclick=\"state.avatar='${av.id}';saveState();render();\"", "onclick=\"pickIcon('${av.id}')\"", "avatar click")
     s = patch(s, "${state.avatar === av.id ? 'active' : ''}", "${(pickedIcon || state.avatar) === av.id ? 'active' : ''}", "avatar active")
     s = patch(s, '<div class="section-label">ЦВЕТ</div>', """${pickedIcon && pickedIcon !== state.avatar ? '<button class="update-btn" onclick="saveIcon()">Поставить этот значок</button>' : ''}
-      <div class="section-label">ТЕМА TELEGRAM</div>
-      <button class="swatch-btn wide-btn" onclick="useBlackTheme()">Применить тему Telegyou Black</button>
       <div class="section-label">ЦВЕТ</div>""", "theme button")
     s = patch(s, "    blockedTotal = s.blocked;", "    blockedTotal = s.blocked;\n    if (AVATARS[s.icon]) state.avatar = AVATARS[s.icon].id;", "sync icon")
     s = patch(s, "function switchTab(idx) {\n", "function switchTab(idx) {\n  pickedIcon = null;\n  const sc = document.getElementById('screen'); if (sc) sc.scrollTop = 0;\n", "switchTab")

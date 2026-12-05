@@ -1762,7 +1762,6 @@ public class TelegyouLookFragment extends TelegyouPage {
             }
         }));
         list.addView(iconCard);
-        list.addView(TelegyouUi.note(c, "Выбор из 11 иконок. После сохранения значок на рабочем столе сменится через несколько секунд."));
 
         // ---- предпросмотр цвета
         LinearLayout prev = new LinearLayout(c);

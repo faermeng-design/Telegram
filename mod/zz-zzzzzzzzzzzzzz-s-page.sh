@@ -167,7 +167,8 @@ edit(B + "ui/TelegyouWebFragment.java", [
 ('''                    arr.put(it);''', '''                    it.put("id", TelegyouDeletedArchive.id(r));
                     arr.put(it);''', "id записи"),
 ('''                o.put("archive", arr);''', '''                o.put("archive", arr);
-                o.put("snow", TelegyouSnow.isOn());''', "снег в load"),
+                o.put("snow", TelegyouSnow.isOn());
+                o.put("garland", TelegyouGarland.isOn());''', "снег в load"),
 ('''        @JavascriptInterface
         public void setLabel(int v) {''', '''        @JavascriptInterface
         public void remove(String id) {
@@ -177,6 +178,11 @@ edit(B + "ui/TelegyouWebFragment.java", [
         @JavascriptInterface
         public void setSnow(boolean value) {
             TelegyouSnow.setOn(value);
+        }
+
+        @JavascriptInterface
+        public void setGarland(boolean value) {
+            TelegyouGarland.setOn(value);
         }
 
         @JavascriptInterface
@@ -262,13 +268,17 @@ rep('''      <div class="card row-card" onclick="nativeOpen('more')">''', '''   
 
       <div class="card row-card" onclick="nativeOpen('more')">''', "прокси")
 
-# выключатель снега
-rep('''      <div class="section-label">ТЕМА TELEGRAM</div>''', '''      <div class="section-label">НОВЫЙ ГОД</div>
+# выключатели снега и гирлянды
+rep('''      <div class="section-label">ЦВЕТ</div>''', '''      <div class="section-label">НОВЫЙ ГОД</div>
       <div class="card switch-row" onclick="toggleSnow()">
         <div><div class="tile-title" style="font-size:16px;">Падающий снег</div><p class="subtext">Снежинки поверх всего приложения</p></div>
         <div class="switch ${state.snow ? 'on' : ''}"></div>
       </div>
-      <div class="section-label">ТЕМА TELEGRAM</div>''', "снег")
+      <div class="card switch-row" onclick="toggleGarland()">
+        <div><div class="tile-title" style="font-size:16px;">Гирлянда</div><p class="subtext">Новогодние огоньки поверх приложения</p></div>
+        <div class="switch ${state.garland ? 'on' : ''}"></div>
+      </div>
+      <div class="section-label">ЦВЕТ</div>''', "снег")
 
 # кнопка назад на остальных вкладках
 rep('''    screen.innerHTML = `
@@ -319,6 +329,12 @@ function toggleSnow() {
   state.snow = !state.snow;
   if (NATIVE && NATIVE.setSnow) NATIVE.setSnow(state.snow);
   saveState(); render();
+}
+
+function toggleGarland() {
+  state.garland = !state.garland;
+  if (NATIVE && NATIVE.setGarland) NATIVE.setGarland(state.garland);
+  saveState(); render(); drawGarland();
 }
 
 function archiveFiltered() {
@@ -372,6 +388,7 @@ function attachArchiveSwipe() {
 function drawGarland() {
   const svg = document.getElementById('ny-garland');
   if (!svg) return;
+  if (!state.garland) { svg.innerHTML = ''; return; }
   const w = svg.clientWidth || 390, n = Math.max(3, Math.round(w / 120)), seg = w / n;
   const colors = ['#FF4D5A', '#FFD23F', '#3DDC84', '#4FB6FF', '#C77DFF'];
   let wire = '', bulbs = '', k = 0;
@@ -443,8 +460,8 @@ rep("  if (open) open.classList.remove('open'); else state.subView = null;\n  re
     "  if (open) open.classList.remove('open');\n  else if (state.subView) state.subView = null;\n  else if (state.tab !== 0) { switchTab(0); return; }\n  render();", "назад по вкладкам")
 rep("const sub = Boolean(state.subView) || Boolean(document.querySelector('.modal-backdrop.open'));",
     "const sub = Boolean(state.subView) || state.tab !== 0 || Boolean(document.querySelector('.modal-backdrop.open'));", "системная назад")
-rep("    state.archiveItems = s.archive;\n", "    state.archiveItems = s.archive;\n    if (typeof s.snow === 'boolean') state.snow = s.snow;\n", "снег из настроек")
-rep("  archiveItems: [],\n", "  archiveItems: [],\n  snow: true,\n", "снег по умолчанию")
+rep("    state.archiveItems = s.archive;\n", "    state.archiveItems = s.archive;\n    if (typeof s.snow === 'boolean') state.snow = s.snow;\n    if (typeof s.garland === 'boolean') state.garland = s.garland;\n", "снег из настроек")
+rep("  archiveItems: [],\n", "  archiveItems: [],\n  snow: true,\n  garland: true,\n", "снег по умолчанию")
 rep("setupDockDrag();\nupdateDockPill(state.tab);\nrender();", "setupDockDrag();\nupdateDockPill(state.tab);\nrender();\ndrawGarland();", "запуск гирлянды")
 if bad:
     print("WARNING page: не найдены места: " + ", ".join(bad))
