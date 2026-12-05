@@ -125,6 +125,11 @@ public class TelegyouArchiveFragment extends TelegyouPage {
         cardFilters.addView(chips);
         add(list, cardFilters, 8);
 
+        if (!items.isEmpty()) {
+            add(list, deleteAllButton(c), 12);
+            add(list, TelegyouUi.note(c, "Смахни запись влево, чтобы удалить только её."), 6);
+        }
+
         ArrayList<JSONObject> shown = new ArrayList<>();
         for (JSONObject o : items) {
             if (match(o)) {
@@ -187,18 +192,95 @@ public class TelegyouArchiveFragment extends TelegyouPage {
                     openChat(o);
                 }
             });
-            TelegyouUi.press(row);
+            swipeToDelete(row, o);
             card.addView(row, TelegyouUi.matchWrap());
         }
         add(list, card, 12);
-        LinearLayout danger = TelegyouUi.card(c);
-        danger.addView(TelegyouUi.arrowRow(c, "Очистить архив", String.valueOf(items.size()), new TelegyouUi.OnClick() {
+    }
+
+    private View deleteAllButton(Context c) {
+        TextView t = TelegyouUi.text(c, "Удалить всё (" + items.size() + ")", 17, Color.WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, TelegyouUi.dp(15), 0, TelegyouUi.dp(15));
+        t.setBackground(TelegyouUi.round(0xFFD32F2F, 22));
+        t.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void run() {
+            public void onClick(View v) {
+                TelegyouUi.tick(v);
                 askClear();
             }
-        }), TelegyouUi.matchWrap());
-        add(list, danger, 16);
+        });
+        TelegyouUi.press(t);
+        LinearLayout holder = new LinearLayout(c);
+        holder.setPadding(TelegyouUi.dp(16), 0, TelegyouUi.dp(16), 0);
+        holder.addView(t, TelegyouUi.matchWrap());
+        return holder;
+    }
+
+    private void swipeToDelete(final View row, final JSONObject o) {
+        final float slop = android.view.ViewConfiguration.get(row.getContext()).getScaledTouchSlop();
+        row.setOnTouchListener(new View.OnTouchListener() {
+            private float x0, y0;
+            private boolean swiping;
+
+            @Override
+            public boolean onTouch(final View v, android.view.MotionEvent e) {
+                float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        x0 = e.getRawX();
+                        y0 = e.getRawY();
+                        swiping = false;
+                        return false;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!swiping && dx < -slop && -dx > Math.abs(dy) * 1.5f) {
+                            swiping = true;
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                            android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
+                            cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                            v.onTouchEvent(cancel);
+                            cancel.recycle();
+                            v.setBackgroundColor(0xFFC62828);
+                        }
+                        if (swiping) {
+                            v.setTranslationX(Math.min(0, dx));
+                        }
+                        return swiping;
+                    case android.view.MotionEvent.ACTION_UP:
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        if (!swiping) {
+                            return false;
+                        }
+                        swiping = false;
+                        if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP && -dx > v.getWidth() * 0.35f) {
+                            v.setEnabled(false);
+                            v.animate().translationX(-v.getWidth()).alpha(0f).setDuration(180).withEndAction(new Runnable() {
+                                @Override
+                                public void run() {
+                                    removeItem(o);
+                                }
+                            }).start();
+                        } else {
+                            v.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
+                                @Override
+                                public void run() {
+                                    v.setBackground(null);
+                                }
+                            }).start();
+                        }
+                        return true;
+                }
+                return swiping;
+            }
+        });
+    }
+
+    private void removeItem(final JSONObject o) {
+        if (items == null || !items.remove(o)) {
+            return;
+        }
+        rebuild();
+        Utilities.globalQueue.postRunnable(() -> TelegyouDeletedArchive.remove(TelegyouDeletedArchive.id(o)));
     }
 
     private void openChat(JSONObject o) {
@@ -222,9 +304,9 @@ public class TelegyouArchiveFragment extends TelegyouPage {
     private void askClear() {
         try {
             org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity());
-            b.setTitle("Очистить архив?");
+            b.setTitle("Удалить всё из архива?");
             b.setMessage("Копии удалённых и изменённых сообщений и файлов будут стёрты. Пометки в чатах останутся.");
-            b.setPositiveButton("Очистить", new org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener() {
+            b.setPositiveButton("Удалить всё", new org.telegram.ui.ActionBar.AlertDialog.OnButtonClickListener() {
                 @Override
                 public void onClick(org.telegram.ui.ActionBar.AlertDialog dialog, int which) {
                     TelegyouDeletedArchive.clear();

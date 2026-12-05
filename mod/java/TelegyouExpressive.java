@@ -165,6 +165,7 @@ public class TelegyouExpressive {
                     int g = AndroidUtilities.dp(GAP);
                     int R = AndroidUtilities.dp(RADIUS);
                     int w = view.getWidth(), h = view.getHeight();
+                    outline.setAlpha(0f); // без тени: строки прозрачные, тень просвечивала квадратами при свайпе
                     if (pos == POS_TOP) {
                         outline.setRoundRect(0, g, w, h + R, R);
                     } else if (pos == POS_BOTTOM) {
@@ -181,6 +182,18 @@ public class TelegyouExpressive {
 
     private static boolean dark() {
         return ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite)) < 0.35;
+    }
+
+    /** Цвет, которым нарисована карточка этой строки; fallback — если строка не карточка. */
+    public static int rowColor(org.telegram.ui.Cells.DialogCell cell, int fallback) {
+        android.view.ViewOutlineProvider p = cell.getOutlineProvider();
+        for (android.view.ViewOutlineProvider o : OUTLINES) {
+            if (p == o) {
+                boolean unread = cell.getHasUnread() && !cell.getIsMuted();
+                return unread ? unreadColor() : cell.getIsPinned() ? pinnedColor() : cardColor();
+            }
+        }
+        return fallback;
     }
 
     /** Тональный цвет карточки (surface container) из фона и акцента. */
